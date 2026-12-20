@@ -16,6 +16,8 @@
   <a href="docs/guide.md#web-workspace"><img src="https://img.shields.io/badge/Try-Web_Workspace-37848A" alt="Web Workspace"></a>
 </p>
 
+> This project uses AI to standardize and organize our experimental code into an open-source version and generate documentation. If you encounter any issues while using it, please feel free to contact us at any time. 📧 chengyufang.thu@gmail.com
+
 ## 📌 Overview
 
 [*Which player took the first throw-in?*](docs/guide.md#a-worked-example) In a 100-minute match, finding the right play and reading the number on a moving player's jersey require different views of the video.
