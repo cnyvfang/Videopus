@@ -1,0 +1,148 @@
+# Prompt vocabulary: legacy or latest
+prompt_mode: legacy
+
+# Agent models
+agent_model_name: "gpt-5-2025-08-07"
+# Optional per-agent overrides. null inherits agent_model_name.
+main_agent_model_name: null
+sub_agent_model_name: null
+
+# API transport. The base URL and key are read from the environment.
+api_client_type: "openai"
+api_mode: "responses"
+api_base_url: OPENAI_BASE_URL
+api_key: OPENAI_API_KEY
+# Optional per-agent transport overrides. null inherits the shared value.
+main_agent_api_base_url: null
+sub_agent_api_base_url: null
+main_agent_api_key: null
+sub_agent_api_key: null
+# api_version and its per-agent overrides only apply to Azure Chat Completions.
+# Ignored when api_mode is responses; unused by openai and vllm clients.
+api_version: "2024-03-01-preview"
+# In Azure Chat Completions mode, null inherits the shared api_version.
+main_agent_api_version: null
+sub_agent_api_version: null
+api_session_id: null
+api_extra_headers: {}
+# Provider-specific request fields for Chat Completions and vLLM Responses.
+api_extra_body: {}
+# null inherits the shared body; a mapping replaces it entirely ({} clears it).
+main_agent_api_extra_body: null
+sub_agent_api_extra_body: null
+# Apply a regex constraint to vLLM finalization requests, for every model.
+vllm_final_answer_format_constraint_enabled: true
+
+# Case-insensitive substrings matched against x-account-id. Use [] to disable.
+api_blocked_account_regions: []
+
+# Responses API behavior
+responses_tool_strict_enabled: true
+responses_previous_response_id_enabled: true
+# vLLM non-Harmony storage omits previous reasoning/tool-call output items.
+# Disable for Harmony (gpt-oss) or servers that already restore all output items.
+vllm_responses_replay_output_items_enabled: true
+
+# Prompt caching
+prompt_cache_key_enabled: true
+prompt_cache_key_prefix: "videopus"
+prompt_cache_version: "v2"
+main_agent_prompt_cache_key_shards: 4
+main_agent_prompt_cache_key: "videopus:{prompt_version}:m:{model_name}:s{cache_shard}"
+sub_agent_prompt_cache_key: "videopus:sub_agent:{model_name}"
+prompt_cache_retention: "24h"
+
+# Agent generation and run limits
+agent_reasoning_effort: high
+# Optional per-agent overrides. null inherits agent_reasoning_effort.
+main_agent_reasoning_effort: null
+sub_agent_reasoning_effort: null
+responses_reasoning_summary: null
+main_agent_max_steps: 8
+api_max_retries: 3  # retries after the first HTTP attempt; 0 disables all retries
+agent_max_output_tokens: 32768
+main_agent_max_output_tokens: null
+sub_agent_max_output_tokens: null
+api_request_timeout_seconds: 300
+# Keep the original Videopus run-level guard in addition to main_agent_max_steps.
+main_agent_max_tool_calls: 16
+inspect_video_max_ranges: 12
+# Ordinary runs choose tools automatically; benchmark evaluation defaults to true.
+main_agent_initial_tool_required: false
+inspect_video_max_workers: 8
+
+# Video decoding
+video_reader_backend: torchcodec  # decord, pyav, or torchcodec
+pyav_hwaccel: software  # software by default; set to auto to opt into hardware decoding
+torchcodec_ffmpeg_threads: 1
+torchcodec_seek_mode: exact
+
+# Benchmark evaluation only: overlap global sampling with model inference.
+prefetch_workers: 8  # 0 disables background preparation
+prefetch_buffer_size: 8  # null uses the eval --workers count
+
+# Diagnostics and local artifacts
+timing_debug_enabled: true
+image_previews_save_enabled: false
+
+# Tool switches
+inspect_video_enabled: true
+# Full-video overview (always sampled for fresh contexts)
+overview_num_frames: 384
+overview_max_fps: 1
+overview_grid_aspect_aware: false  # keep the dense baseline's fixed 3x2 shape
+# When true, portrait content swaps the configured 3x2 grid to 2x3.
+overview_grid_orientation_adaptive: false
+# Applied only when aspect-aware grid selection is enabled.
+overview_grid_adaptive_min_cells: 6
+overview_grid_adaptive_max_cells: 6
+overview_grid_adaptive_min_utilization: 0.90
+overview_grid_rows: 3
+overview_grid_cols: 2
+overview_grid_max_long_side: 512
+overview_grid_max_short_side: 512
+overview_vision_detail: low
+overview_image_format: jpeg  # jpeg or png; png is lossless and ignores jpeg_quality
+overview_jpeg_quality: 100
+
+# focus mode: one high-resolution frame per image
+inspect_mode_duration_threshold_seconds: 16
+focus_min_duration_seconds: 2
+focus_min_frames: 2
+focus_num_frames: 16
+focus_max_fps: 8
+focus_grid_rows: 1
+focus_grid_cols: 1
+focus_grid_aspect_aware: false
+focus_grid_max_long_side: 1024
+focus_grid_max_short_side: 512
+focus_vision_detail: high
+focus_image_format: jpeg  # jpeg or png; png is lossless and ignores jpeg_quality
+focus_jpeg_quality: 100
+
+# skim mode: set skim_grid_aspect_aware=true to swap rows/cols for portrait frames
+skim_min_duration_seconds: 2
+skim_min_frames: 12
+skim_num_frames: 64
+skim_max_fps: 8
+skim_grid_rows: 2
+skim_grid_cols: 2
+skim_grid_aspect_aware: false
+skim_grid_max_long_side: 1024
+skim_grid_max_short_side: 512
+skim_vision_detail: high
+skim_image_format: jpeg  # jpeg or png; png is lossless and ignores jpeg_quality
+skim_jpeg_quality: 100
+
+# Videopus exact-frame visual handoff.
+visual_handoff_skim_collages_enabled: true
+visual_handoff_focus_images_enabled: true
+visual_handoff_max_skim_collages_per_range: 3
+visual_handoff_max_focus_frames_per_range: 3
+visual_handoff_artifact_namespace: videopus
+visual_handoff_save_artifacts_enabled: false
+visual_handoff_deduplication_enabled: true
+
+# Subtitle mode follows Temp with the benchmark-native subtitle file: the
+# complete subtitle text is appended after the initial overview for the Main
+# Agent. inspect_video remains subtitle-free for the Sub Agent.

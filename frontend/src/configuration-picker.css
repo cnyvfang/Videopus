@@ -1,0 +1,12 @@
+.configuration-menu{position:fixed;z-index:100;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--radius-panel);box-shadow:0 12px 45px #14243b22;background:#fff;color:var(--ink);font-size:13px;line-height:1.5;overflow:hidden}
+.configuration-menu h3{margin:0;padding:14px 18px 7px;font-size:11px;font-weight:500;line-height:18px;color:var(--muted)}
+.configuration-menu-scroll{min-height:0;overflow-y:auto;scrollbar-width:thin;padding:0 6px 6px}
+.configuration-menu-row{display:flex;align-items:center;gap:9px;width:100%;padding:10px;border-radius:var(--radius-control);text-align:left;white-space:normal}
+.configuration-menu-row:hover,.configuration-menu-row:focus-visible{background:var(--chart-surface)}
+.configuration-menu-row>svg{flex-shrink:0;color:var(--muted)}
+.configuration-menu-row>span{min-width:0;flex:1}.configuration-menu-row strong{display:block;font-size:12px;line-height:18px;font-weight:500;overflow-wrap:anywhere}.configuration-menu-row small{display:block;margin-top:3px;font-size:11px;line-height:17px;color:var(--muted);overflow-wrap:anywhere}
+.configuration-menu-row>.configuration-menu-check{display:flex;align-items:center;justify-content:center;flex:0 0 16px;color:var(--blue)}
+.configuration-menu-row[aria-checked=true]>svg,.configuration-menu-row[aria-checked=true] strong{color:var(--blue)}
+.configuration-menu-manage{display:flex;align-items:center;gap:9px;min-height:44px;padding:12px 18px;border-top:1px solid var(--line);font-size:12px;text-align:left;flex-shrink:0}.configuration-menu-manage:hover{background:var(--chart-surface)}
+.configuration-menu-empty{font-size:11px;line-height:18px;color:var(--muted);padding:10px}
+.composer-configuration.is-locked:disabled{opacity:1;cursor:default}

@@ -1,0 +1,1 @@
+"""Packaged Videopus configuration resources."""

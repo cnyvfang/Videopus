@@ -1,0 +1,34 @@
+# Client settings for the local Gemma 4 31B instruction-tuned checkpoint.
+api_client_type: vllm
+api_mode: chat_completions
+responses_previous_response_id_enabled: true
+responses_reasoning_summary: null
+api_base_url: http://127.0.0.1:21448/v1
+api_key: dummy
+# api_version and its per-agent overrides only apply to Azure Chat Completions.
+# Ignored when api_mode is responses; unused by openai and vllm clients.
+api_version: null
+# In Azure Chat Completions mode, null inherits the shared api_version.
+main_agent_api_version: null
+sub_agent_api_version: null
+api_extra_headers: {}
+
+# Benchmark evaluation only; ignored by ordinary agent/workbench runs.
+prefetch_workers: 8
+prefetch_buffer_size: 8
+
+agent_model_name: google/gemma-4-31B-it
+main_agent_model_name: null
+sub_agent_model_name: null
+
+# Thinking is controlled by the chat template rather than reasoning_effort.
+agent_reasoning_effort: null
+vllm_final_answer_format_constraint_enabled: true
+agent_max_output_tokens: 32768
+api_request_timeout_seconds: 600
+api_extra_body:
+  top_p: 0.95
+  top_k: 64
+  chat_template_kwargs:
+    enable_thinking: true
+    # preserve_thinking: true

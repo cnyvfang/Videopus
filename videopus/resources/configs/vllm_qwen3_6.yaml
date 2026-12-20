@@ -1,0 +1,39 @@
+# Client settings for a local Qwen3.6 vLLM OpenAI-compatible server.
+api_client_type: vllm
+api_mode: chat_completions
+responses_previous_response_id_enabled: true
+responses_reasoning_summary: null
+api_base_url: http://127.0.0.1:21447/v1
+api_key: dummy
+# api_version and its per-agent overrides only apply to Azure Chat Completions.
+# Ignored when api_mode is responses; unused by openai and vllm clients.
+api_version: null
+# In Azure Chat Completions mode, null inherits the shared api_version.
+main_agent_api_version: null
+sub_agent_api_version: null
+api_extra_headers: {}
+
+# Benchmark evaluation only; ignored by ordinary agent/workbench runs.
+prefetch_workers: 8
+prefetch_buffer_size: 8
+
+agent_model_name: Qwen/Qwen3.6-27B
+main_agent_model_name: null
+sub_agent_model_name: null
+
+# Qwen does not support OpenAI's low/medium/high reasoning_effort. Keep this
+# null so Videopus does not send that field; use enable_thinking below instead.
+agent_reasoning_effort: null
+vllm_final_answer_format_constraint_enabled: true
+# Qwen3.6 recommends up to 81,920 output tokens for benchmark workloads.
+agent_max_output_tokens: 81920
+# Allow long reasoning requests and server queueing.
+api_request_timeout_seconds: 3600
+api_extra_body:
+  top_p: 0.95
+  top_k: 20
+  min_p: 0.0
+  presence_penalty: 0.0
+  repetition_penalty: 1.0
+  chat_template_kwargs:
+    enable_thinking: true

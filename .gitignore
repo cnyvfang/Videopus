@@ -1,0 +1,23 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+.env
+.env.*
+!.env.example
+.DS_Store
+
+# Local datasets, model weights, and run outputs
+/datasets/
+/models/
+output/
+/eval/
+
+# Frontend dependencies and generated builds
+node_modules/
+*.tsbuildinfo

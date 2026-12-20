@@ -1,0 +1,915 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" type="image/png" href="__FAVICON__" />
+<title>Videopus Trajectory Canvas - __TITLE__</title>
+<style>
+:root {
+  color-scheme:light;
+  --bg:#fff; --panel:#fff; --surface:#f5f7fa; --accent-surface:#edf2fb;
+  --text:#1c2332; --muted:#687080; --blue:#4868b0; --blue-dark:#345398;
+  --border:#e2e6ed; --line:#a8badb; --radius:12px;
+  --toolbar-height:64px; --card-width:min(980px, calc(100vw - 64px));
+}
+* { box-sizing:border-box; }
+body { margin:0; overflow:hidden; color:var(--text); background:var(--bg); font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; font-size:14px; line-height:1.6; -webkit-font-smoothing:antialiased; }
+button { display:inline-flex; align-items:center; justify-content:center; gap:7px; font:inherit; font-size:12px; line-height:20px; color:var(--blue-dark); background:var(--panel); border:1px solid var(--border); border-radius:999px; padding:7px 14px; min-height:36px; cursor:pointer; transition:background-color .15s,border-color .15s; }
+button:hover { background:var(--accent-surface); border-color:#b5c7e5; }
+button:disabled { cursor:wait; opacity:.6; }
+button:focus-visible, summary:focus-visible, #viewport:focus-visible { outline:2px solid #789ade; outline-offset:3px; }
+::selection { background:#dbe6fc; color:var(--text); }
+.icon { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; vertical-align:middle; }
+#toolbar { position:fixed; inset:0 0 auto; height:var(--toolbar-height); z-index:20; display:flex; align-items:center; gap:18px; padding:0 32px; background:var(--panel); border-bottom:1px solid var(--border); }
+h1 { margin:0; font-size:23px; font-weight:650; letter-spacing:-1px; white-space:nowrap; }
+.brand { position:relative; display:block; width:120px; aspect-ratio:1576 / 386; overflow:hidden; flex-shrink:0; }
+.brand img { position:absolute; width:123.22335%; max-width:none; height:auto; left:-10.6599%; top:-54.40415%; }
+.toolbar-title { border-left:1px solid var(--border); padding:3px 0 0 18px; color:var(--muted); font-size:13px; line-height:20px; }
+.canvas-controls { display:flex; align-items:center; gap:8px; margin-left:auto; }
+.layout-controls { display:flex; gap:2px; padding:2px; margin-right:8px; border:1px solid var(--border); border-radius:999px; background:var(--surface); }
+.layout-controls button { min-height:30px; padding:4px 10px; border-color:transparent; color:var(--muted); background:transparent; }
+.layout-controls button[aria-pressed="true"] { color:var(--blue-dark); background:var(--panel); border-color:#d2dff3; }
+.icon-btn { padding:0; width:36px; }
+#zoomLevel { min-width:42px; text-align:center; font-size:12px; font-variant-numeric:tabular-nums; color:var(--muted); }
+#viewport { position:fixed; inset:var(--toolbar-height) 0 30px; overflow:hidden; cursor:grab; background:var(--bg); touch-action:none; }
+#viewport.dragging { cursor:grabbing; user-select:none; }
+#canvas { position:absolute; left:0; top:0; transform-origin:0 0; width:max-content; min-width:100%; padding:32px 32px 100px; }
+#edges { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; z-index:0; }
+#content { position:relative; z-index:1; }
+.canvas-help { position:fixed; bottom:0; left:0; right:0; height:30px; display:flex; align-items:center; justify-content:center; padding:0 12px; border-top:1px solid var(--border); background:var(--panel); color:var(--muted); font-size:11px; }
+.canvas-conversation-turn + .canvas-conversation-turn { margin-top:60px; }
+.question { width:var(--card-width); margin:0 auto 28px; border:1px solid var(--border); background:var(--surface); border-radius:var(--radius); padding:22px 24px; }
+.question-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:8px; }
+.question h2 { margin:0; font-size:13px; font-weight:600; color:var(--muted); }
+.question pre, .result-answer pre { font:inherit; font-size:16px; line-height:1.6; letter-spacing:-.01em; color:var(--text); }
+.question pre { margin:0; }
+.step { margin:0 auto 56px; width:max-content; min-width:var(--card-width); display:flex; flex-direction:column; align-items:center; }
+.step-title { display:inline-block; align-self:center; color:var(--blue-dark); border:1px solid #dbe5f5; border-radius:999px; padding:5px 14px; background:var(--accent-surface); font-size:11px; font-weight:600; letter-spacing:.06em; margin-bottom:28px; }
+.stack { display:flex; flex-direction:column; align-items:center; gap:40px; }
+.parallel-row { display:flex; align-items:flex-start; justify-content:center; gap:32px; flex-wrap:nowrap; }
+.parallel-row.single { flex-direction:column; align-items:center; }
+.block { width:var(--card-width); border:1px solid var(--border); border-radius:var(--radius); background:var(--panel); overflow:hidden; cursor:auto; }
+.block, .block * { user-select:text; }
+.block.range { width:600px; }
+.parallel-row.single .block.range { width:var(--card-width); }
+#canvas[data-layout="horizontal"] { --card-width:min(560px, calc(100vw - 64px)); padding-bottom:32px; }
+#canvas[data-layout="horizontal"] #content,
+#canvas[data-layout="horizontal"] .canvas-conversation-turn,
+#canvas[data-layout="horizontal"] .canvas-turn-steps { display:flex; align-items:center; gap:56px; }
+#canvas[data-layout="horizontal"] .canvas-conversation-turn + .canvas-conversation-turn { margin-top:0; }
+#canvas[data-layout="horizontal"] .question { margin:0; flex-shrink:0; }
+#canvas[data-layout="horizontal"] .step { flex-direction:row; gap:28px; min-width:0; margin:0; flex-shrink:0; }
+#canvas[data-layout="horizontal"] .step-title { margin:0; flex-shrink:0; white-space:nowrap; }
+#canvas[data-layout="horizontal"] .stack { flex-direction:row; }
+#canvas[data-layout="horizontal"] .parallel-row { flex-direction:column; align-items:center; }
+#canvas[data-layout="horizontal"] .block { width:var(--card-width); flex-shrink:0; }
+#canvas[data-layout="horizontal"] .split { grid-template-columns:minmax(0,1fr); }
+#canvas[data-layout="horizontal"] .half.request { border-right:0; border-bottom:1px solid var(--border); }
+.head { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 20px; border-bottom:1px solid var(--border); background:var(--surface); }
+.kind { font-size:12px; font-weight:650; letter-spacing:.035em; color:var(--text); }
+.main-agent .head, .aggregation .head, .final .head { background:var(--accent-surface); }
+.main-agent .kind, .aggregation .kind, .final .kind { color:var(--blue-dark); }
+.small { color:var(--muted); font-size:11px; overflow-wrap:anywhere; text-align:right; }
+.content { padding:18px 20px; }
+.split { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); margin:-18px -20px 0; }
+.half { min-width:0; padding:18px 20px; }
+.half.request { border-right:1px solid var(--border); }
+.half-title { font-size:13px; font-weight:600; margin-bottom:12px; }
+.request-heading { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+.request-heading .half-title { margin:0; }
+.request-heading .play-btn { min-height:28px; padding:3px 8px; gap:5px; font-size:10px; white-space:nowrap; }
+.request-meta { display:inline-flex; align-items:center; flex-wrap:wrap; gap:5px; color:var(--muted); font-size:10px; }
+.request-meta .pill { padding:2px 7px; font-size:10px; }
+.range .split { grid-template-columns:minmax(0,1fr); }
+.range .half.request { border-right:0; border-bottom:1px solid var(--border); }
+pre { white-space:pre-wrap; overflow-wrap:anywhere; margin:8px 0 0; color:#4f5b6e; font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace; font-size:12px; line-height:1.75; }
+pre.scroll { max-height:320px; overflow:auto; padding-right:8px; }
+pre, .image-wrap, .aggregation-output { scrollbar-width:thin; scrollbar-color:#c8cfdc transparent; }
+.aggregation-output { max-height:480px; overflow:auto; margin-top:8px; padding:14px 16px; border-radius:8px; background:var(--surface); color:#4f5b6e; font-size:13px; line-height:1.75; }
+.aggregation-output:focus-visible { outline:2px solid #789ade; outline-offset:3px; }
+.aggregation-output h4 { margin:20px 0 8px; padding-top:16px; border-top:1px solid var(--border); color:var(--text); font-size:13px; font-weight:600; line-height:1.6; }
+.aggregation-output h5 { margin:14px 0 4px; color:var(--muted); font-size:11px; font-weight:600; }
+.aggregation-output > :first-child { margin-top:0; padding-top:0; border-top:0; }
+.aggregation-prose { margin:8px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+.aggregation-image { display:inline-flex; align-items:center; gap:7px; margin:8px 18px 12px 0; color:var(--muted); font-size:11px; vertical-align:middle; }
+.aggregation-image .image-btn { border:0; border-radius:0; background:transparent; padding:3px 0; min-height:26px; line-height:20px; }
+.aggregation-image .image-btn:hover { color:var(--blue); text-decoration:underline; text-underline-offset:3px; }
+.evidence-section { margin-top:10px; }
+.evidence-heading { display:flex; align-items:center; gap:8px; }
+.evidence-heading::before { margin-right:0; flex-shrink:0; }
+.evidence-heading span { color:var(--muted); font-size:11px; font-weight:400; }
+.evidence-section[open] > .evidence-heading { margin-bottom:12px; }
+.evidence-gallery { display:flex; flex-wrap:wrap; align-items:flex-start; gap:12px; }
+.evidence-card { display:flex; flex:none; flex-direction:column; align-items:stretch; justify-content:flex-start; gap:0; width:220px; max-width:100%; height:220px; min-width:0; padding:0; border-radius:8px; overflow:hidden; text-align:left; background:var(--surface); }
+.evidence-card img { display:block; flex:none; width:100%; height:140px; object-fit:contain; background:#eef1f5; }
+.evidence-caption { display:block; padding:10px 12px; color:var(--text); font-size:11px; line-height:1.6; }
+.evidence-caption small { display:block; margin-top:3px; color:var(--muted); font-size:10px; overflow-wrap:anywhere; }
+.evidence-unavailable { display:flex; align-items:center; justify-content:center; min-height:100px; color:var(--muted); font-size:11px; }
+.evidence-card:disabled { cursor:default; opacity:1; }
+.evidence-note { margin:6px 0 0; color:var(--muted); font-size:10px; }
+.result-answer { padding:0 0 8px; }
+.result-answer .kv { margin:0; color:var(--muted); font-size:12px; font-weight:500; }
+.result-answer pre { margin:6px 0 0; }
+.run-usage { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; margin:18px 0; }
+.usage-card { min-width:0; }
+.usage-heading { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 12px; margin-bottom:8px; }
+.usage-title { display:flex; align-items:center; gap:6px; margin:0; color:var(--muted); font-size:11px; font-weight:400; }
+.usage-title .icon { width:14px; height:14px; }
+.usage-value { color:var(--text); font-size:14px; font-weight:500; font-variant-numeric:tabular-nums; line-height:1.5; }
+.usage-value.is-missing { color:var(--muted); font-size:12px; font-weight:400; }
+.usage-bar { display:flex; height:4px; overflow:hidden; border-radius:2px; background:var(--surface); }
+.usage-segment, .usage-dot { background:var(--blue); }
+.usage-segment.secondary, .usage-dot.secondary { background:#a3b5d7; }
+.usage-legend { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; margin:6px 0 0; }
+.usage-legend > div { display:flex; align-items:center; gap:6px; font-size:10px; }
+.usage-legend dt { display:flex; align-items:center; gap:6px; color:var(--muted); }
+.usage-legend dd { margin:0; color:var(--text); font-variant-numeric:tabular-nums; }
+.usage-dot { width:6px; height:6px; border-radius:2px; flex:none; }
+.usage-cache { display:flex; align-items:center; gap:7px; margin-top:7px; color:var(--muted); font-size:10px; }
+.usage-cache-bar { flex:1; max-width:72px; height:3px; overflow:hidden; border-radius:2px; background:var(--border); }
+.usage-cache-bar span { display:block; height:100%; background:var(--blue); }
+.usage-cache strong { color:var(--text); font-size:10px; font-weight:500; font-variant-numeric:tabular-nums; }
+details { margin-top:10px; }
+summary { cursor:pointer; color:var(--muted); font-size:12px; font-weight:500; padding:7px 10px; background:var(--surface); border-radius:6px; list-style:none; }
+summary::-webkit-details-marker { display:none; }
+summary::before { content:""; display:inline-block; width:12px; height:12px; margin-right:7px; vertical-align:-2px; background:currentColor; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round' d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; transform:rotate(-90deg); }
+details[open] > summary::before { transform:rotate(0); }
+summary:hover, details[open] > summary { color:var(--blue-dark); background:var(--accent-surface); }
+details > pre { padding:12px; background:var(--surface); border-radius:6px; max-height:420px; overflow:auto; }
+.kv { color:var(--muted); font-size:11px; margin-top:12px; }
+.empty { color:var(--muted); font-size:12px; font-style:italic; }
+.tool-name { font-size:14px; font-weight:600; color:var(--blue-dark); margin-top:4px; }
+.action-block .content > .kv:first-child { margin-top:0; }
+.call-id { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--muted); font-size:11px; margin-top:4px; overflow-wrap:anywhere; }
+.range-pills { display:flex; flex-wrap:wrap; gap:7px; margin-top:8px; }
+.pill { display:inline-block; border:1px solid var(--border); background:var(--surface); color:#4f5b6e; border-radius:999px; padding:4px 10px; font-size:11px; overflow-wrap:anywhere; }
+.tool-range-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr)); gap:10px; margin-top:8px; }
+.tool-range-card { background:var(--surface); border-radius:8px; padding:14px; font-size:12px; overflow-wrap:anywhere; }
+.tool-range-title { color:var(--text); font-weight:600; font-size:12px; margin-bottom:6px; }
+.image-btn, .play-btn { color:var(--blue-dark); border-color:#d2dff3; font-size:11px; text-align:left; overflow-wrap:anywhere; }
+.image-btn { justify-content:flex-start; }
+.matrix-grid { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; }
+.matrix-card { border:1px solid var(--border); border-radius:8px; padding:6px; background:var(--surface); font-size:12px; }
+.matrix-title { font-size:11px; }
+.matrix-times { display:flex; flex-wrap:wrap; gap:5px; padding:8px 4px 2px; }
+.time-chip { border:1px solid var(--border); border-radius:999px; padding:2px 6px; color:var(--muted); background:var(--panel); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px; }
+.edge-path { fill:none; stroke:var(--line); stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
+.video-modal, .image-modal { position:fixed; z-index:50; border:1px solid var(--border); background:var(--panel); border-radius:16px; box-shadow:0 16px 72px #1c23322b; padding:16px; display:none; }
+.video-modal { right:24px; bottom:44px; width:min(960px, calc(100vw - 48px)); }
+.image-modal { left:50%; top:50%; transform:translate(-50%,-50%); width:min(980px, calc(100vw - 48px)); max-height:calc(100dvh - 48px); overflow:auto; z-index:60; }
+.video-modal.open, .image-modal.open { display:block; }
+.modal-head { display:flex; justify-content:space-between; align-items:center; gap:16px; color:var(--muted); font-size:12px; margin-bottom:12px; }
+.modal-head > span:first-child { min-width:0; overflow-wrap:anywhere; }
+.modal-controls { display:flex; gap:6px; flex-shrink:0; }
+.video-modal video { width:100%; height:min(540px, calc(100dvh - 190px)); background:#111; border-radius:8px; display:block; object-fit:contain; }
+.image-modal img { width:100%; height:auto; border-radius:4px; display:block; }
+.image-modal img[hidden] { display:none; }
+.image-modal img.original-size { width:auto; max-width:none; height:auto; }
+.image-wrap { overflow:auto; max-height:calc(100dvh - 230px); background:var(--surface); border-radius:8px; }
+.image-modal pre { max-height:120px; overflow:auto; font-size:11px; }
+.close-btn { padding:5px 12px; }
+@media (max-width:900px) { .toolbar-title { display:none; } }
+@media (max-width:700px) {
+  :root { --card-width:calc(100vw - 32px); --toolbar-height:108px; }
+  #toolbar { padding:10px 16px; gap:8px; flex-wrap:wrap; align-content:center; }
+  .canvas-controls { flex-basis:100%; justify-content:center; margin-left:0; }
+  .layout-controls { margin-right:4px; }
+  .layout-controls button { width:32px; padding:4px; }
+  .layout-controls button span { display:none; }
+  h1 { font-size:20px; }
+  .brand { width:108px; }
+  .toolbar-title { display:none; }
+  #canvas { padding:24px 16px 80px; }
+  #canvas[data-layout="horizontal"] { --card-width:calc(100vw - 32px); padding-bottom:24px; }
+  .question { padding:16px; }
+  .question pre, .result-answer pre { font-size:15px; }
+  .question-heading { gap:8px; }
+  .split { grid-template-columns:minmax(0,1fr); }
+  .half.request { border-right:0; border-bottom:1px solid var(--border); }
+  .head { padding:12px 16px; }
+  .parallel-row { flex-direction:column; gap:32px; }
+  .block.range { width:var(--card-width); }
+  .run-usage { grid-template-columns:minmax(0,1fr); gap:12px; }
+  .canvas-help { font-size:9px; }
+  .video-modal, .image-modal { width:calc(100vw - 24px); padding:12px; }
+  .video-modal { right:12px; }
+  .modal-head { flex-wrap:wrap; gap:8px; }
+}
+@media (max-width:380px) {
+  .brand { width:96px; }
+  .canvas-controls { gap:4px; }
+  #zoomLevel { min-width:34px; }
+  .canvas-controls button:not(.icon-btn) { padding-inline:10px; }
+}
+@media (prefers-reduced-motion:reduce) { *, *::before, *::after { transition:none !important; } }
+</style>
+</head>
+<body>
+<header id="toolbar">
+  <h1 class="brand"><img src="__BRAND_LOGO__" alt="Videopus" width="1942" height="809" /></h1><span class="toolbar-title">Trajectory Canvas</span>
+  <nav class="canvas-controls" aria-label="Canvas Controls">
+    <div class="layout-controls" role="group" aria-label="Canvas Layout">
+      <button type="button" data-layout-option="vertical" onclick="setLayout('vertical')" aria-label="Vertical Layout" aria-pressed="true" title="Vertical layout"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="6" rx="2"/><rect x="6" y="16" width="12" height="6" rx="2"/><path d="M12 8v8m-3-3 3 3 3-3"/></svg><span>Vertical</span></button>
+      <button type="button" data-layout-option="horizontal" onclick="setLayout('horizontal')" aria-label="Horizontal Layout" aria-pressed="false" title="Horizontal layout"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="6" height="12" rx="2"/><rect x="16" y="6" width="6" height="12" rx="2"/><path d="M8 12h8m-3-3 3 3-3 3"/></svg><span>Horizontal</span></button>
+    </div>
+    <button class="icon-btn" onclick="zoomBy(1 / 1.15)" aria-label="Zoom Out"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+    <output id="zoomLevel" aria-label="Zoom Level">100%</output>
+    <button class="icon-btn" onclick="zoomBy(1.15)" aria-label="Zoom In"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+    <button onclick="resetView()">Reset</button>
+  </nav>
+</header>
+<main id="viewport" tabindex="0" aria-label="Trajectory Canvas" aria-describedby="canvasHelp">
+  <div id="canvas" data-layout="vertical"><svg id="edges" aria-hidden="true"></svg><div id="content"><section class="canvas-conversation-turn"><section class="question" id="question"></section><section id="steps" class="canvas-turn-steps" aria-label="Execution Steps"></section></section></div></div>
+</main>
+<footer class="canvas-help" id="canvasHelp">Drag canvas · Scroll or use arrow keys to explore · Ctrl / ⌘ + wheel to zoom</footer>
+<div class="video-modal" id="videoModal" role="dialog" aria-label="Video Player"><div class="modal-head"><span id="videoPath"></span><button class="close-btn" onclick="closeVideo()">Close</button></div><video id="videoPlayer" controls preload="metadata"></video></div>
+<div class="image-modal" id="imageModal" role="dialog" aria-labelledby="imageTitle"><div class="modal-head"><span id="imageTitle"></span><span class="modal-controls"><button class="close-btn" onclick="setImageFit(true)">Fit</button><button class="close-btn" onclick="setImageFit(false)">Original</button><button class="close-btn" onclick="closeImage()">Close</button></span></div><div class="image-wrap"><img id="previewImage" alt="Selected video frames" /></div><pre id="previewMatrix"></pre></div>
+<script>
+const trajectory = __DATA__;
+const modeDisplayNames = __MODE_DISPLAY_NAMES__;
+const evidencePreviews = __EVIDENCE_PREVIEWS__;
+const inputPreviews = __INPUT_PREVIEWS__;
+function icon(name){
+  const paths = {play:'<path d="m9 5 11 7-11 7Z"/>',image:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 7"/>',tokens:'<path d="M5 19V9m7 10V5m7 14v-7"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'};
+  return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${paths[name] || ''}</svg>`;
+}
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function displayMode(value){
+  const raw = String(value ?? '').trim();
+  return modeDisplayNames[raw.toLowerCase()] || raw;
+}
+function maybeJsonString(s){
+  if (typeof s !== 'string') return s;
+  const t = s.trim();
+  if (!((t.startsWith('{') && t.endsWith('}')) || (t.startsWith('[') && t.endsWith(']')))) return s;
+  try { return JSON.parse(t); } catch { return s; }
+}
+function normalizeEscapes(s){
+  if (typeof s !== 'string') return s;
+  return s.replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n').replace(/\\t/g, '\t');
+}
+const pretty = (v) => {
+  v = maybeJsonString(v);
+  if (typeof v === 'string') return normalizeEscapes(v);
+  return JSON.stringify(v ?? {}, null, 2);
+};
+function metricNumber(value){ return typeof value==='number'&&Number.isFinite(value)&&value>=0?value:null; }
+function formatCount(value){ return value.toLocaleString('en-US',{maximumFractionDigits:2}); }
+function formatDuration(seconds){
+  const hundredths=Math.round(seconds*100);
+  const hours=Math.floor(hundredths/360000);
+  const minutes=Math.floor(hundredths%360000/6000);
+  const remainder=(hundredths%6000)/100;
+  return `${hours?`${hours}h `:''}${hours||minutes?`${minutes}m `:''}${formatCount(remainder)}s`;
+}
+function runWallSeconds(data=trajectory){
+  const elapsed=metricNumber(data.latency_metrics?.run_wall_seconds);
+  if(elapsed!==null) return elapsed;
+  const records=(Array.isArray(data.timing_records)?data.timing_records:[]).filter(record=>record?.name==='run_total').map(record=>metricNumber(record.elapsed_seconds)).filter(value=>value!==null);
+  return records.length?Math.max(...records):null;
+}
+function usageCard(kind,title,total,parts,format,extra=''){
+  const recorded=parts.filter(part=>part.value!==null);
+  const sum=recorded.reduce((value,part)=>value+part.value,0);
+  const complete=total>0&&recorded.length===parts.length&&Math.abs(sum-total)<Math.max(.0002,total*.000001);
+  const bar=complete?`<div class="usage-bar" role="img" aria-label="${esc(recorded.map(part=>`${part.label}: ${format(part.value)}`).join(', '))}">${recorded.map((part,index)=>`<span class="usage-segment ${index?'secondary':''}" style="width:${part.value/sum*100}%" title="${esc(part.label)}: ${(part.value/sum*100).toFixed(1)}%"></span>`).join('')}</div>`:'';
+  const legend=recorded.length?`<dl class="usage-legend">${recorded.map(part=>`<div><dt><span class="usage-dot ${parts.indexOf(part)?'secondary':''}" aria-hidden="true"></span>${esc(part.label)}</dt><dd>${esc(format(part.value))}</dd></div>`).join('')}</dl>`:'';
+  return `<section class="usage-card" data-usage="${kind}" aria-label="${esc(title)}"><div class="usage-heading"><h3 class="usage-title">${icon(kind)}${esc(title)}</h3><span class="usage-value${total===null?' is-missing':''}">${total===null?'Not Recorded':esc(format(total))}</span></div>${bar}${legend}${extra}</section>`;
+}
+function cacheUsage(input,cached){
+  if(input===null||cached===null||cached>input) return '';
+  const rate=input>0?cached/input*100:null;
+  const label=rate===null?'N/A':`${rate.toFixed(1)}%`;
+  const description=input>0?`${formatCount(cached)} cached / ${formatCount(input)} input tokens`:'No input tokens';
+  return `<div class="usage-cache" title="${esc(description)}"><span>Cache Hit</span><span class="usage-cache-bar" aria-hidden="true"><span style="width:${rate??0}%"></span></span><strong>${label}</strong><span>of input</span></div>`;
+}
+function runUsage(data=trajectory){
+  const tokens=data.token_usage?.total||{};
+  const input=metricNumber(tokens.input_tokens), output=metricNumber(tokens.output_tokens);
+  const total=metricNumber(tokens.total_tokens)??(input!==null&&output!==null?input+output:null);
+  const latency=data.latency_metrics||{};
+  const elapsed=runWallSeconds(data);
+  return `<div class="run-usage" aria-label="Total Run Usage">${usageCard('tokens','Total Tokens',total,[{label:'Input',value:input},{label:'Output',value:output}],formatCount,cacheUsage(input,metricNumber(tokens.cached_input_tokens)))}${usageCard('clock','Total Time',elapsed,[{label:'API',value:metricNumber(latency.api_wall_seconds)},{label:'Local',value:metricNumber(latency.local_wall_seconds)}],formatDuration)}</div>`;
+}
+function stepTokenUsage(data=trajectory){
+  const orchestrator=(data.main_response_history||[]).filter(record=>hasContent(record?.usage)).map(record=>({step_id:record.step_id,phase:record.phase,usage:record.usage}));
+  if(!orchestrator.length&&hasContent(data.final_response_record?.usage)) orchestrator.push({phase:'final',usage:data.final_response_record.usage});
+  const executor=(data.steps||[]).map(step=>({step_id:step.step_id,call_id:step.action?.id,usage:step.subagent_usage??step.sub_agent?.usage})).filter(record=>hasContent(record.usage));
+  return {summary:data.token_usage,orchestrator,executor};
+}
+function fileUrl(path){ if(!path) return ""; if(path.startsWith("file://")) return path; if(path.startsWith("/")) return "file://"+path.split('/').map((x,i)=>i===0?'':encodeURIComponent(x)).join('/'); return path; }
+function inferVideoPath(){ if(trajectory.video_path) return trajectory.video_path; const reqs=[]; (trajectory.steps||[]).forEach(s=>{ const r=s.sub_agent?.request; if(r) reqs.push(JSON.stringify(r)); }); const m=reqs.join('\n').match(/LVBench\/video_chunks\/[A-Za-z0-9_\-]+\.mp4|Video-Holmes\/videos_cropped\/[A-Za-z0-9_\-]+\.mp4/); if(m) return m[0]; return ""; }
+function initVideo(){ const p=inferVideoPath(); if(!p) return; const v=document.getElementById("videoPlayer"); v.src=fileUrl(p); document.getElementById("videoPath").textContent=p; }
+function closeVideo(){ const modal=document.getElementById("videoModal"), v=document.getElementById("videoPlayer"); v.pause(); modal.classList.remove("open"); }
+function playRange(start,end){ const modal=document.getElementById("videoModal"), v=document.getElementById("videoPlayer"); if(!v.src){ alert("No video path recorded in trajectory. Re-run Videopus to record absolute video_path."); return; } modal.classList.add("open"); const doPlay=()=>{ v.currentTime=Number(start)||0; const p=v.play(); if(p&&p.catch) p.catch(err=>console.warn('video play failed',err)); if(end!==undefined){ const stop=()=>{ if(v.currentTime>=Number(end)){ v.pause(); v.removeEventListener("timeupdate", stop); } }; v.addEventListener("timeupdate", stop); } }; if(v.readyState>=1) doPlay(); else v.addEventListener('loadedmetadata', doPlay, {once:true}); }
+function playFullVideo(){ playRange(0, undefined); }
+function setImageFit(fit){ document.getElementById('previewImage').classList.toggle('original-size', !fit); }
+function imageSrc(img){ const p=img?.image_path||img?.image_url||img?.image_rel_path||''; if(!p) return ''; if(p.startsWith('data:')||p.startsWith('file:')||p.startsWith('http')) return p; if(p.startsWith('/')) return 'file://' + p.split('/').map((x,i)=>i===0?'':encodeURIComponent(x)).join('/'); return p.split('/').map(encodeURIComponent).join('/'); }
+function parsePreview(value){ if(!value) return {}; try { return JSON.parse(value); } catch { return {}; } }
+function toSeconds(value){ if(typeof value==='number') return value; const match=String(value ?? '').match(/-?\d+(?:\.\d+)?/); return match ? Number(match[0]) : NaN; }
+function timestampLabel(value){ const seconds=toSeconds(value); return Number.isFinite(seconds) ? `${seconds.toFixed(2)}s` : String(value ?? ''); }
+function numericTimes(value){
+  if(Array.isArray(value)) return value.flat(Infinity).map(toSeconds).filter(Number.isFinite);
+  if(typeof value === 'string') return (value.match(/-?\d+(?:\.\d+)?/g)||[]).map(Number).filter(Number.isFinite);
+  const seconds=toSeconds(value);
+  return Number.isFinite(seconds) ? [seconds] : [];
+}
+function matrixTextForPreview(preview){
+  const matrix = preview?.timestamp_matrix || preview?.timestamps || '';
+  if(Array.isArray(matrix)){
+    if(Array.isArray(matrix[0])) return matrix.map(row => row.map(timestampLabel).join('  ')).join('\n');
+    return matrix.map(timestampLabel).join('  ');
+  }
+  return String(matrix || '');
+}
+function parseGridSpec(preview){
+  const match=String(preview?.frame_grid || '').match(/(\d+)\s*x\s*(\d+)/i);
+  let rows=match ? Math.max(1, Number(match[1]) || 1) : 1;
+  let cols=match ? Math.max(1, Number(match[2]) || 1) : Math.max(1, Number(preview?.frame_cells) || 1);
+  const cells=Math.max(1, Number(preview?.frame_cells) || rows * cols);
+  if(rows * cols < cells) cols=Math.ceil(cells / rows);
+  return {rows, cols, cells: rows * cols};
+}
+function previewTimes(preview){
+  const grid=parseGridSpec(preview);
+  const explicitTimes=numericTimes(preview?.timestamps);
+  if(explicitTimes.length){
+    while(explicitTimes.length < grid.cells) explicitTimes.push(explicitTimes[explicitTimes.length - 1]);
+    return explicitTimes.slice(0, grid.cells);
+  }
+  const matrixTimes=numericTimes(preview?.timestamp_matrix);
+  if(matrixTimes.length){
+    while(matrixTimes.length < grid.cells) matrixTimes.push(matrixTimes[matrixTimes.length - 1]);
+    return matrixTimes.slice(0, grid.cells);
+  }
+  const start=toSeconds(preview?.start), end=toSeconds(preview?.end);
+  if(!Number.isFinite(start)) return [];
+  if(grid.cells <= 1 || !Number.isFinite(end)) return [start];
+  if(Math.abs(end - start) < 1e-6) return Array(grid.cells).fill(start);
+  return Array.from({length:grid.cells}, (_, i) => start + (end - start) * (i / (grid.cells - 1)));
+}
+function previewButton(img,label){
+  const src=imageSrc(img);
+  const matrix=matrixTextForPreview(img);
+  return `<button type="button" class="image-btn" data-src="${esc(src)}" data-title="${esc(label)}" data-matrix="${esc(matrix)}" data-preview="${esc(JSON.stringify(img||{}))}">${icon('image')} ${esc(label)}</button>`;
+}
+function previewDataKey(preview){
+  if(preview.canvas_preview_key) return preview.canvas_preview_key;
+  const times=(preview.timestamps||[]).flat(Infinity).map(t=>Number(t).toFixed(4)).join(',');
+  const refs=(preview.frame_refs||[]).flat(Infinity).join(',');
+  return `${preview.frame_grid||''}|${times}|${refs}`;
+}
+function imagePreviewButtons(previews){
+  if(!Array.isArray(previews) || !previews.length) return '';
+  return previews.map((img)=>{
+    const label=`${img.start||''}s-${img.end||''}s${img.frame_grid?` | ${img.frame_grid} grid`:''}${img.sampled_fps?` @ ${img.sampled_fps} fps`:''}`;
+    return previewButton(img, label);
+  }).join('');
+}
+function evidenceGallery(key,rangeIndex=null){
+  const all=evidencePreviews[key]||[];
+  const ranges=rangeIndex===null?[...new Set(all.map(p=>p.range_index))]:[rangeIndex];
+  return ranges.map(range=>['frame','grid'].map(kind=>{
+    const selected=all.map((preview,index)=>({preview,index})).filter(({preview})=>preview.range_index===range && preview.kind===kind);
+    if(!selected.length) return '';
+    const title=kind==='grid'?'Evidence Grids':'Evidence Frames';
+    return `<details class="evidence-section"><summary class="evidence-heading">${title}<span>${rangeIndex===null?`Range ${esc(range)} · `:''}${selected.length}</span></summary><div class="evidence-gallery">${selected.map(({preview,index})=>{
+      const times=(preview.timestamps||[]).map(timestampLabel).join(' · ');
+      const label=preview.reference||`${kind==='grid'?'Grid':'Frame'} ${index+1}`;
+      const src=imageSrc(preview);
+      return `<button type="button" class="evidence-card" data-kind="${kind}" data-evidence-call="${esc(key)}" data-evidence-index="${index}" data-title="${title} · Range ${esc(range)} · ${esc(label)}" aria-label="Open ${esc(label)}, ${esc(times)}" ${src?'':'disabled'}>${src?`<img src="${esc(src)}" alt="${esc(label)} at ${esc(times)}" loading="lazy" decoding="async">`:'<span class="evidence-unavailable">Preview unavailable</span>'}<span class="evidence-caption">${esc(label)}<small>${esc(times)}</small></span></button>`;
+    }).join('')}</div>${selected.some(({preview})=>preview.reconstructed)?'<p class="evidence-note">Previews reconstructed from the source video at recorded timestamps.</p>':''}</details>`;
+  }).join('')).join('');
+}
+function evidenceIndicator(key,index){
+  const preview=evidencePreviews[key]?.[index];
+  if(!preview) return `${icon('image')}<span>Evidence image</span>`;
+  const label=`Range ${preview.range_index} · ${preview.kind==='grid'?'Grid':'Frame'} ${preview.reference||timestampLabel(preview.timestamps?.[0])}`;
+  return `<button type="button" class="image-btn" data-evidence-call="${esc(key)}" data-evidence-index="${index}" data-title="${esc(label)}" ${preview.image_url?'':'disabled'}>${icon('image')}${esc(label)}</button>`;
+}
+function showPreview(src,title,matrix,fallbackPreview=null){
+  if(!src) return;
+  const img=document.getElementById('previewImage');
+  img.hidden=false;
+  img.onerror=()=>{
+    img.onerror=null;
+    if(location.protocol!=='file:' && fallbackPreview && previewTimes(fallbackPreview).length) showGeneratedPreview(fallbackPreview,title,matrix);
+    else showPreviewUnavailable(title);
+  };
+  img.src=src;
+  img.classList.remove('original-size');
+  document.getElementById('imageTitle').textContent=title||'stitched frames';
+  document.getElementById('previewMatrix').textContent=matrix||'';
+  document.getElementById('imageModal').classList.add('open');
+}
+function showPreviewUnavailable(title){
+  const img=document.getElementById('previewImage');
+  img.onerror=null; img.removeAttribute('src'); img.hidden=true;
+  document.getElementById('imageTitle').textContent=title||'Image preview';
+  document.getElementById('previewMatrix').textContent='Preview unavailable: no saved image or readable source video was available when this HTML was exported.';
+  document.getElementById('imageModal').classList.add('open');
+}
+function showPreviewLoading(title,matrix){
+  const img=document.getElementById('previewImage');
+  img.onerror=null;
+  img.hidden=true;
+  img.removeAttribute('src');
+  img.classList.remove('original-size');
+  document.getElementById('imageTitle').textContent=`${title||'stitched frames'} (extracting from video)`;
+  document.getElementById('previewMatrix').textContent=matrix||'';
+  document.getElementById('imageModal').classList.add('open');
+}
+let frameVideoPromise=null;
+function ensureFrameVideo(){
+  if(frameVideoPromise) return frameVideoPromise;
+  const path=inferVideoPath();
+  if(!path) return Promise.reject(new Error('No video path recorded in trajectory.'));
+  const video=document.createElement('video');
+  video.preload='auto';
+  video.muted=true;
+  video.playsInline=true;
+  video.src=fileUrl(path);
+  frameVideoPromise=new Promise((resolve,reject)=>{
+    const cleanup=()=>{ clearTimeout(timer); video.removeEventListener('loadedmetadata', onLoaded); video.removeEventListener('error', onError); };
+    const onLoaded=()=>{ cleanup(); resolve(video); };
+    const onError=()=>{ cleanup(); reject(new Error('Unable to load source video.')); };
+    const timer=setTimeout(()=>{ cleanup(); reject(new Error('Timed out loading source video.')); }, 15000);
+    video.addEventListener('loadedmetadata', onLoaded);
+    video.addEventListener('error', onError);
+    video.load();
+  });
+  return frameVideoPromise;
+}
+function seekVideoFrame(video,time){
+  const requested=Number(time)||0;
+  const duration=Number.isFinite(video.duration) ? video.duration : requested;
+  const target=Math.max(0, Math.min(requested, duration || requested));
+  return new Promise((resolve,reject)=>{
+    let settled=false;
+    const cleanup=()=>{ clearTimeout(timer); video.removeEventListener('seeked', onSeeked); video.removeEventListener('error', onError); };
+    const finish=()=>{ if(settled) return; settled=true; cleanup(); resolve(); };
+    const fail=(err)=>{ if(settled) return; settled=true; cleanup(); reject(err instanceof Error ? err : new Error(String(err))); };
+    const onSeeked=()=>finish();
+    const onError=()=>fail(new Error('Unable to seek source video.'));
+    const timer=setTimeout(()=>fail(new Error(`Timed out seeking to ${timestampLabel(target)}.`)), 15000);
+    video.addEventListener('seeked', onSeeked);
+    video.addEventListener('error', onError);
+    try { video.currentTime=target; } catch(err) { fail(err); return; }
+    if(video.readyState >= 2 && Math.abs(video.currentTime - target) < 0.03) requestAnimationFrame(finish);
+  });
+}
+function drawTimestampLabel(ctx,label,x,y,w,h){
+  const fontSize=Math.max(14, Math.min(36, Math.round(Math.min(w,h) * 0.075)));
+  ctx.font=`700 ${fontSize}px sans-serif`;
+  ctx.textBaseline='top';
+  const padding=Math.max(4, Math.round(fontSize * 0.25));
+  const textWidth=ctx.measureText(label).width;
+  const boxW=textWidth + padding * 2;
+  const boxH=fontSize + padding * 2;
+  const boxX=x + Math.max(padding, (w - boxW) / 2);
+  const boxY=y + padding;
+  ctx.fillStyle='rgba(0,0,0,.62)';
+  ctx.fillRect(boxX, boxY, boxW, boxH);
+  ctx.fillStyle='#fff';
+  ctx.fillText(label, boxX + padding, boxY + padding);
+}
+function drawGeneratedDividers(ctx,width,height,rows,cols){
+  ctx.save();
+  ctx.strokeStyle='rgb(57,255,20)';
+  ctx.lineWidth=4;
+  ctx.setLineDash([22,10]);
+  for(let row=1; row<rows; row++){ const y=Math.round(height * row / rows); ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(width,y); ctx.stroke(); }
+  for(let col=1; col<cols; col++){ const x=Math.round(width * col / cols); ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,height); ctx.stroke(); }
+  ctx.restore();
+}
+const generatedPreviewCache=new Map();
+async function generatedPreviewUrl(preview){
+  const times=previewTimes(preview);
+  if(!times.length) throw new Error('No timestamps available for this preview.');
+  const grid=parseGridSpec(preview);
+  const cacheKey=JSON.stringify({video: inferVideoPath(), grid, times});
+  if(generatedPreviewCache.has(cacheKey)) return generatedPreviewCache.get(cacheKey);
+  const video=await ensureFrameVideo();
+  const vw=video.videoWidth || 640, vh=video.videoHeight || 360;
+  const maxGridLong=1280;
+  const scale=Math.min(1, maxGridLong / Math.max(vw * grid.cols, vh * grid.rows));
+  const cellW=Math.max(1, Math.round(vw * scale));
+  const cellH=Math.max(1, Math.round(vh * scale));
+  const canvas=document.createElement('canvas');
+  canvas.width=cellW * grid.cols;
+  canvas.height=cellH * grid.rows;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#000';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  for(let i=0; i<grid.cells; i++){
+    const x=(i % grid.cols) * cellW;
+    const y=Math.floor(i / grid.cols) * cellH;
+    await seekVideoFrame(video, times[Math.min(i, times.length - 1)]);
+    ctx.drawImage(video, x, y, cellW, cellH);
+    drawTimestampLabel(ctx, timestampLabel(times[Math.min(i, times.length - 1)]), x, y, cellW, cellH);
+  }
+  drawGeneratedDividers(ctx, canvas.width, canvas.height, grid.rows, grid.cols);
+  const dataUrl=canvas.toDataURL('image/jpeg', 0.92);
+  generatedPreviewCache.set(cacheKey, dataUrl);
+  return dataUrl;
+}
+async function showGeneratedPreview(preview,title,matrix){
+  showPreviewLoading(title, matrix || matrixTextForPreview(preview));
+  try {
+    const src=await generatedPreviewUrl(preview);
+    showPreview(src, title, matrix || matrixTextForPreview(preview));
+  } catch(err) {
+    console.error('video frame extraction failed', err);
+    document.getElementById('imageTitle').textContent=title||'stitched frames';
+    document.getElementById('previewMatrix').textContent=`Unable to extract preview from video: ${err.message || err}`;
+  }
+}
+function closeImage(){ document.getElementById('imageModal').classList.remove('open'); }
+function hasContent(value){
+  if(value===null || value===undefined) return false;
+  if(typeof value==='string') return !['','[not returned by API]','[tool call only]'].includes(value.trim());
+  if(Array.isArray(value)) return value.some(hasContent);
+  if(typeof value==='object') return Object.values(value).some(hasContent);
+  return true;
+}
+function textDetails(title,value){
+  return hasContent(value)?`<details><summary>${esc(title)}</summary><pre class="scroll">${esc(pretty(value))}</pre></details>`:'';
+}
+function reasoningDetails(title,value){
+  return textDetails(title,hasContent(value)?value:'[No reasoning content returned]');
+}
+function htmlDetails(title,body){
+  return body?`<details><summary>${esc(title)}</summary>${body}</details>`:'';
+}
+function block(cls,kind,subtitle,body,details=[]){
+  const detailHtml=details.filter(d=>d&&hasContent(d.value)).map(d=>textDetails(d.title,d.value)).join('');
+  const nodeAttr = cls.split(/\s+/).map(x=>`data-node-${x}="1"`).join(' ');
+  return `<article class="block ${cls}" ${nodeAttr}><div class="head"><span class="kind">${esc(kind)}</span><span class="small">${esc(subtitle||'')}</span></div><div class="content">${body||'<div class="empty">empty</div>'}${detailHtml}</div></article>`;
+}
+function splitBlock(cls,kind,subtitle,requestBody,currentBody,details=[],requestMeta=''){
+  return block(cls,kind,subtitle,`<div class="split"><div class="half request"><div class="request-heading"><div class="half-title">Request</div>${requestMeta}</div>${requestBody||'<div class="empty">empty</div>'}</div><div class="half current"><div class="half-title">Output</div>${currentBody||'<div class="empty">empty</div>'}</div></div>`,details);
+}
+
+function aggregationText(value){
+  const text=normalizeEscapes(String(value ?? '')).replace(/\r\n?/g,'\n');
+  return text.split(/^(Range\s+\d+(?:\s+\([^\n)]*\))?:[^\n]*|Evidence:|Confidence:)\s*$/m).map(part=>{
+    const trimmed=part.trim();
+    if(!trimmed) return '';
+    if(/^Range\s+\d+(?:\s+\([^\n)]*\))?:[^\n]*$/.test(trimmed)){
+      const title=trimmed.replace(/\((skim|focus)\)/gi,(_,mode)=>`(${displayMode(mode)})`);
+      return `<h4>${esc(title)}</h4>`;
+    }
+    if(/^(Evidence|Confidence):$/.test(trimmed)) return `<h5>${esc(trimmed.slice(0,-1))}</h5>`;
+    return `<div class="aggregation-prose">${esc(trimmed)}</div>`;
+  }).join('');
+}
+function aggregationContent(value,hideImages=false,evidenceKey=''){
+  const parsed=maybeJsonString(value);
+  if(parsed===null || parsed===undefined) return '';
+  if(typeof parsed==='string') return aggregationText(parsed);
+  const items=Array.isArray(parsed)?parsed:[parsed];
+  let imageIndex=0;
+  return items.map(item=>{
+    if(typeof item==='string') return aggregationText(item);
+    if(item && ['input_text','output_text','text'].includes(item.type) && typeof item.text==='string'){
+      if(hideImages && /^Range \d+ (?:\w+ evidence collage|evidence image \| timestamp=)[^\n]*$/.test(item.text.trim())) return '';
+      return aggregationText(item.text);
+    }
+    if(item && ['input_image','image_url'].includes(item.type)){
+      if(hideImages) return `<div class="aggregation-image">${evidenceIndicator(evidenceKey,imageIndex++)}</div>`;
+      const url=typeof item.image_url==='string'?item.image_url:item.image_url?.url;
+      if(url && !url.includes('[omitted]')) return `<div class="aggregation-image">${previewButton({image_url:url},'Open evidence image')}</div>`;
+      return `<div class="aggregation-image">${icon('image')}<span>Image data omitted from this record</span></div>`;
+    }
+    return `<pre>${esc(pretty(item))}</pre>`;
+  }).join('');
+}
+function formattedAggregation(value,evidenceKey=''){
+  const body=aggregationContent(value,true,evidenceKey);
+  const indicators=body.includes('class="aggregation-image"')?'':(evidencePreviews[evidenceKey]||[]).map((_,index)=>`<div class="aggregation-image">${evidenceIndicator(evidenceKey,index)}</div>`).join('');
+  return `<div class="aggregation-output" tabindex="0" aria-label="Aggregated Tool Output">${body||'<div class="empty">No tool output</div>'}${indicators}</div>${hasContent(value)&&typeof maybeJsonString(value)==='object'?textDetails('Raw Aggregation Output',value):''}`;
+}
+
+function collectRequestParts(value){
+  const spans=[]; const texts=[]; const matrices=[];
+  function addText(t){
+    if(!t) return;
+    t = normalizeEscapes(String(t));
+    if(t.startsWith('data:image/')) return;
+    texts.push(t);
+    let m;
+    const clipRe=/Video clip:\s*(\d+(?:\.\d+)?s\s*-\s*\d+(?:\.\d+)?s)/ig;
+    while((m=clipRe.exec(t))!==null) spans.push(m[1].trim());
+    const matrixRe=/(?:\[(\d+(?:\.\d+)?s\s*-\s*\d+(?:\.\d+)?s)\]:\s*\n?Timestamp Matrix:|(\d+(?:\.\d+)?s\s*-\s*\d+(?:\.\d+)?s)\s+Timestamp Matrix:)\s*\n?\[\[([^\]]+)\],\s*\n?\[([^\]]+)\]\]/ig;
+    while((m=matrixRe.exec(t))!==null){
+      const range=(m[1]||m[2]).trim();
+      const times=(m[3]+','+m[4]).match(/\d+(?:\.\d+)?s/g)||[];
+      spans.push(range); matrices.push({range, times});
+    }
+    const groupRe=/\[(\d+(?:\.\d+)?s\s*-\s*\d+(?:\.\d+)?s)\]\s*Frame Group:\s*\n?(?:\s*Frame Grid:\s*([^\n]+)\n?)?(?:\s*Sampled FPS:\s*([0-9.]+)\n?)?/ig;
+    while((m=groupRe.exec(t))!==null){
+      spans.push(`${m[1].trim()}${m[2]?` | ${m[2].trim()}`:''}${m[3]?` @ ${m[3].trim()} fps`:''}`);
+    }
+  }
+  function walk(v){
+    if(Array.isArray(v)){ v.forEach(walk); return; }
+    if(!v) return;
+    if(typeof v === 'string'){ addText(v); return; }
+    if(typeof v !== 'object') return;
+    if(v.type==='input_image' || v.type==='image_url') return;
+    if(v.text) addText(v.text);
+    if(typeof v.content==='string') addText(v.content);
+    if(v.content) walk(v.content);
+  }
+  walk(value);
+  const seen=new Set();
+  const uniqMatrices=[];
+  for(const m of matrices){ if(!seen.has(m.range)){ seen.add(m.range); uniqMatrices.push(m); } }
+  return {texts:[...new Set(texts)].filter(Boolean), spans:[...new Set(spans)].slice(0,40), matrices:uniqMatrices.slice(0,40)};
+}
+function compactInput(value){
+  const parts=collectRequestParts(value);
+  if(parts.matrices.length){
+    return `<div class="matrix-grid">${parts.matrices.map(x=>`<details class="matrix-card"><summary class="matrix-title">${esc(x.range)}</summary><div class="matrix-times">${x.times.map(t=>`<span class="time-chip">${esc(t)}</span>`).join('')}</div></details>`).join('')}</div>`;
+  }
+  return parts.spans.length ? parts.spans.map(x=>`<span class="pill">${esc(x)}</span>`).join('') : '';
+}
+
+function formatPromptText(text){
+  text = normalizeEscapes(String(text||''));
+  text = text.replace(/(?:\[(\d+(?:\.\d+)?s\s*-\s*\d+(?:\.\d+)?s)\]:\s*\n?Timestamp Matrix:|(\d+(?:\.\d+)?s\s*-\s*\d+(?:\.\d+)?s)\s+Timestamp Matrix:)\s*\n?\[\[([^\]]+)\],\s*\n?\[([^\]]+)\]\]/g, '');
+  text = text.replace(/\[(\d+(?:\.\d+)?s\s*-\s*\d+(?:\.\d+)?s)\]\s*Frame Group:\s*\n?(?:\s*Frame Grid:\s*[^\n]+\n?)?(?:\s*Sampled FPS:\s*[0-9.]+\n?)?/g, '');
+  const cleaned = text.replace(/\n{3,}/g,'\n\n').trim();
+  return cleaned ? `<pre>${esc(cleaned)}</pre>` : '';
+}
+function compactRequest(value,prefix='',includeMetadata=true){
+  if(value && typeof value === 'object' && value.input){
+    const range = includeMetadata && value.range ? `${value.range.start}s - ${value.range.end}s` : '';
+    const query = value.query || '';
+    const mode = includeMetadata ? value.mode || value.profile?.label || '' : '';
+    const parts = collectRequestParts(value.input);
+    const textHtml = parts.texts.length ? formatPromptText(parts.texts.join('\n\n')) : '';
+    const spans=compactInput(value.input);
+    return `${mode?`<div class="kv">Mode</div><div class="range-pills"><span class="pill">${esc(displayMode(mode))}</span></div>`:''}${range?`<div class="kv">Range</div><div class="range-pills"><span class="pill">${esc(range)}</span></div>`:''}${query?`<div class="kv">Range Query</div><pre>${esc(query)}</pre>`:''}${textDetails('Instructions',value.instructions)}${htmlDetails('Text Prompt',textHtml)}${spans?htmlDetails('Input Image Time Spans',`<div class="range-pills">${spans}</div>`):''}`;
+  }
+  if(Array.isArray(value) && value.some(x => x?.type === 'function_call_output')){
+    const outputs=value.filter(x=>x?.type==='function_call_output');
+    const guidance=value.filter(x=>x?.role==='user');
+    return outputs.map(x => `<div class="kv">Tool Output For ${esc(x.call_id||'')}</div>${formattedAggregation(x.output??'',prefix+x.call_id)}`).join('')+(guidance.length?compactRequest(guidance,prefix):'');
+  }
+  const parts=collectRequestParts(value);
+  const textHtml = parts.texts.length ? formatPromptText(parts.texts.join('\n\n')) : '';
+  const spans=compactInput(value);
+  return `${htmlDetails('Text Prompt',textHtml)}${spans?htmlDetails('Input Image Time Spans',`<div class="range-pills">${spans}</div>`):''}`;
+}
+
+function overviewPreviews(main){
+  const previews = main?.overview?.image_previews || [];
+  if(!Array.isArray(previews) || !previews.length) return '';
+  const buttons = previews.map((img)=>{
+    const label=`${img.start||''}s-${img.end||''}s${img.frame_grid?` | ${img.frame_grid} grid`:''}${img.sampled_fps?` @ ${img.sampled_fps} fps`:''}`;
+    return previewButton(img, label);
+  }).join('');
+  return `<details><summary>Overview Grids (${previews.length})</summary><div class="range-pills">${buttons}</div></details>`;
+}
+
+
+function actionBody(action){
+ const params=action?.parameters||{};
+ const ranges=params.ranges||[];
+ const rangeHtml=Array.isArray(ranges)&&ranges.length ? `<div class="kv">Ranges</div><div class="tool-range-list">${ranges.map((r,i)=>`<div class="tool-range-card"><div class="tool-range-title">#${i+1}: ${esc(r.start)}s → ${esc(r.end)}s</div>${r.mode?`<div class="kv">Mode</div><div class="range-pills"><span class="pill">${esc(displayMode(r.mode))}</span></div>`:''}${r.query?`<div class="kv">Query</div><div>${esc(r.query)}</div>`:''}</div>`).join('')}</div>` : (action?.function==='inspect_video'?'<div class="empty">No ranges parsed</div>':'');
+ const queryHtml=(!rangeHtml&&params.query)?`<div class="kv">Query</div><pre>${esc(params.query)}</pre>`:'';
+ return `${queryHtml}${rangeHtml}<div class="kv">Call ID</div><div class="call-id">${esc(action?.id||'')}</div><details><summary>Raw Tool Call JSON</summary><pre>${esc(pretty(action||{}))}</pre></details>`;
+}
+
+function responseReasoning(record){
+  const direct=[record?.reasoning_content,record?.reasoning_summary,record?.message?.reasoning_content,record?.message?.reasoning].find(value=>typeof value==='string'&&value.trim());
+  if(direct) return direct.trim();
+  const output=record?.output_items||record?.output||[];
+  return (Array.isArray(output)?output:[]).filter(item=>item?.type==='reasoning').flatMap(item=>{
+    const summary=(item.summary||[]).map(part=>String(part.text||'').trim()).filter(Boolean);
+    return summary.length?summary:(item.content||[]).filter(part=>part?.type==='reasoning_text').map(part=>String(part.text||'').trim()).filter(Boolean);
+  }).join('\n\n');
+}
+
+function finalAnswerReasoning(trajectory){
+  return responseReasoning(trajectory.final_response_record);
+}
+
+function rangeBlocks(sub,evidenceKey){
+  const per=sub.response?.per_range||[]; const req=sub.request?.per_range||[];
+  if(!Array.isArray(per)||!per.length) return '';
+  const rowClass = per.length > 1 ? 'parallel-row' : 'parallel-row single';
+  return `<div class="${rowClass}" data-parallel-count="${per.length}">${per.map((r,idx)=>{
+    const request=req[idx]||{};
+    const range=r?.range||request.range;
+    const mode=request.mode||request.profile?.label||r?.mode||r?.profile?.label||'';
+    const play=range?`<button class="play-btn" onclick="playRange(${Number(range.start)||0}, ${Number(range.end)||0})">${icon('play')} Play ${esc(range.start)}s-${esc(range.end)}s</button>`:'';
+    const metadata=`${play}${mode?`<span class="request-meta"><span>Mode</span><span class="pill">${esc(displayMode(mode))}</span></span>`:''}${range?`<span class="request-meta"><span>Range</span><span class="pill">${esc(range.start)}s - ${esc(range.end)}s</span></span>`:''}`;
+    const previews=imagePreviewButtons(r?.image_previews||request.image_previews||[]);
+    return splitBlock('sub-agent range',`EXECUTOR RANGE ${idx+1}`,range?`${range.start}s-${range.end}s`:'',`${compactRequest(request,'',false)}${previews?htmlDetails('Stitched Frames',`<div class="range-pills">${previews}</div>`):''}`,`${reasoningDetails('Reasoning',responseReasoning(r))}${textDetails('Output',r?.output_text||r?.parsed_output||'')}${evidenceGallery(evidenceKey,idx+1)}`,[],metadata);
+  }).join('')}</div>`;
+}
+function renderRun(trajectory,questionElement,stepsElement,questionNumber=''){
+  const prefix=trajectory.canvas_prefix||'';
+  questionElement.innerHTML=`<div class="question-heading"><h2>Question ${esc(questionNumber)}</h2><button class="play-btn" onclick="playFullVideo()">${icon('play')} Open Full Video</button></div><pre>${esc(trajectory.question||'')}</pre>`;
+  const steps=trajectory.steps||[];
+  const stepCounts=steps.reduce((acc,s)=>{ const key=String(s.step_id??''); acc[key]=(acc[key]||0)+1; return acc; }, {});
+  const stepSeen={};
+  let previousInstructions;
+  stepsElement.innerHTML=steps.map((s,i)=>{
+    const stepKey=String(s.step_id??'');
+    stepSeen[stepKey]=(stepSeen[stepKey]||0)+1;
+    const actionIndex=stepSeen[stepKey];
+    const isRepeatedAction=actionIndex>1;
+    const main=s.main_agent||{}; const sub=s.sub_agent||{}; const evidenceKey=prefix+String(s.action?.id||`step-${i}`); const ranges=rangeBlocks(sub,evidenceKey);
+    const hasAggregation=Array.isArray(main.request) && main.request.length>0 && main.request.some(x=>x?.type==='function_call_output');
+    const reasoning=responseReasoning(main)||responseReasoning(s);
+    const response=main.response_text||s.thought;
+    const mainRequestBody=(hasAggregation?'':textDetails('Instructions',main.instructions))+compactRequest(main.request,prefix)+(hasAggregation?'':overviewPreviews(main));
+    const mainResponseBody=reasoningDetails('Reasoning',reasoning)+(hasContent(response)?`<div class="kv">Response Text</div><pre class="scroll">${esc(pretty(response))}</pre>`:'<div class="empty">Continues with the tool call below.</div>');
+    const instructionsChanged=hasContent(main.instructions)&&pretty(main.instructions)!==previousInstructions;
+    const mainDetails=hasAggregation&&instructionsChanged?[{title:'Updated Orchestrator Instructions',value:main.instructions}]:[];
+    if(!isRepeatedAction&&hasContent(main.instructions)) previousInstructions=pretty(main.instructions);
+    const mainBlock=isRepeatedAction?'':(hasAggregation
+      ? block('aggregation','AGGREGATION',`step ${s.step_id}`,`${mainRequestBody}${reasoningDetails('Reasoning',reasoning)}${textDetails('Orchestrator Response',response)}`,mainDetails)
+      : splitBlock('main-agent','ORCHESTRATOR',`step ${s.step_id}`,mainRequestBody,mainResponseBody,mainDetails));
+    const actBlock=block('action-block','TOOL CALL',s.action?.id||'',actionBody(s.action));
+    const subSingle=splitBlock('sub-agent','EXECUTOR',s.action?.function||'',compactRequest(sub.request),`${reasoningDetails('Reasoning',responseReasoning(sub)||responseReasoning(sub.response)||s.subagent_reasoning_content||s.subagent_reasoning_summary)}${htmlDetails('Model-Visible Tool Output',formattedAggregation(sub.model_visible_output||s.observation||'',evidenceKey))}${evidenceGallery(evidenceKey)}`);
+    return `<div class="step"><div class="step-title">STEP ${esc(s.step_id)}${stepCounts[stepKey]>1?` / action ${actionIndex}`:''}</div><div class="stack">${mainBlock}${actBlock}${ranges||subSingle}</div></div>`;
+  }).join('');
+  if(trajectory.raw_final_answer||trajectory.final_answer){
+    const finalRecord=trajectory.final_response_record||{};
+    if(!steps.length && finalRecord.overview?.image_previews?.length){
+      stepsElement.innerHTML=`<div class="step"><div class="step-title">GLOBAL SAMPLING</div><div class="stack">${block('main-agent','INITIAL INPUT','',overviewPreviews(finalRecord))}</div></div>`;
+    }
+    const finalOutputs=Array.isArray(finalRecord.request)?finalRecord.request.filter(item=>item?.type==='function_call_output'):[];
+    const lastStep=steps[steps.length-1];
+    const lastReturn=lastStep?.sub_agent?.model_visible_output||lastStep?.observation?.output||'';
+    const finalInput=finalOutputs.length?compactRequest(finalOutputs,prefix):(lastStep?.action?.function==='inspect_video'&&hasContent(lastReturn)?formattedAggregation(lastReturn,prefix+String(lastStep.action.id||`step-${steps.length-1}`)):'');
+    const finalInstructions=hasContent(finalRecord.instructions)&&pretty(finalRecord.instructions)!==previousInstructions?[{title:'Updated Orchestrator Instructions',value:finalRecord.instructions}]:[];
+    const finalAggregation=finalInput?block('aggregation','AGGREGATION','Final Return',`${finalInput}${reasoningDetails('Reasoning',finalAnswerReasoning(trajectory))}`,finalInstructions):'';
+    const raw=String(trajectory.raw_final_answer||'');
+    const rawDiffers=raw.replace(/<\/?answer>/gi,'').trim()!==String(trajectory.final_answer||'').trim();
+    const resultRecord=hasContent(finalRecord)?finalRecord:{final_answer:trajectory.final_answer,raw_final_answer:trajectory.raw_final_answer,finish_reason:trajectory.finish_reason};
+    const details=[{title:'Raw Final Response',value:rawDiffers?raw:null},{title:'Step-By-Step Token Usage',value:stepTokenUsage(trajectory)},{title:'Step-By-Step Timing',value:trajectory.timing_records},{title:'Raw JSON',value:resultRecord}];
+    const answer=String(trajectory.final_answer||'');
+    const answerBody=`<div class="result-answer${answer.length<=32?' short-answer':''}"><div class="kv">Final Answer</div><pre>${esc(answer)}</pre></div>`;
+    stepsElement.insertAdjacentHTML('beforeend',`<div class="step"><div class="step-title">FINAL</div><div class="stack">${finalAggregation}${block('final wide','RUN RESULT','',`${answerBody}${finalAggregation?'':reasoningDetails('Reasoning',finalAnswerReasoning(trajectory))}${runUsage(trajectory)}`,details)}</div></div>`);
+  }
+}
+function render(){
+  const turns=trajectory.conversation_turns;
+  if(!Array.isArray(turns)||!turns.length){ renderRun(trajectory,document.getElementById('question'),document.getElementById('steps')); return; }
+  const content=document.getElementById('content');
+  content.replaceChildren();
+  turns.forEach((turn,index)=>{
+    const section=document.createElement('section'); section.className='canvas-conversation-turn';
+    const question=document.createElement('section'); question.className='question';
+    const steps=document.createElement('section'); steps.className='canvas-turn-steps'; steps.setAttribute('aria-label',`Question ${index+1} Execution`);
+    section.append(question,steps); content.append(section);
+    renderRun(turn,question,steps,index+1);
+  });
+}
+let scale=1, tx=0, ty=0;
+const viewport=document.getElementById('viewport');
+const canvas=document.getElementById('canvas');
+const layoutStorageKey='videopus:canvas-layout:v1';
+let layout='vertical';
+try { if(localStorage.getItem(layoutStorageKey)==='horizontal') layout='horizontal'; } catch {}
+let viewportWidth=0, viewportHeight=0, canvasWidth=0, canvasHeight=0;
+let edgeFrame=0;
+function setLayout(value,persist=true){
+  if(value!=='vertical' && value!=='horizontal') return;
+  layout=value;
+  canvas.dataset.layout=layout;
+  document.querySelectorAll('[data-layout-option]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.layoutOption===layout)));
+  if(persist){ try { localStorage.setItem(layoutStorageKey,layout); } catch {} }
+  resetView(); scheduleEdges();
+}
+function scheduleEdges(){ cancelAnimationFrame(edgeFrame); edgeFrame=requestAnimationFrame(drawEdges); }
+function applyTransform(){
+  canvas.style.transform=`translate(${tx}px, ${ty}px) scale(${scale})`;
+  document.getElementById('zoomLevel').textContent=`${Math.round(scale * 100)}%`;
+}
+function zoomBy(f,cx=viewport.clientWidth/2,cy=viewport.clientHeight/2){
+  const old=scale;
+  scale=Math.max(.25,Math.min(2.5,scale*f));
+  tx=cx-(cx-tx)*(scale/old); ty=cy-(cy-ty)*(scale/old);
+  applyTransform();
+}
+function rememberDimensions(){ viewportWidth=viewport.clientWidth; viewportHeight=viewport.clientHeight; canvasWidth=canvas.offsetWidth; canvasHeight=canvas.offsetHeight; }
+function resetView(){
+  scale=1;
+  tx=layout==='horizontal'?0:(viewport.clientWidth-canvas.offsetWidth)/2;
+  ty=layout==='horizontal'?(viewport.clientHeight-canvas.offsetHeight)/2:0;
+  rememberDimensions(); applyTransform();
+}
+let dragging=false,lastX=0,lastY=0;
+viewport.addEventListener('pointerdown',e=>{
+  if(e.button!==0 || e.target.closest('button, summary') ||
+     (e.pointerType!=='touch' && e.target.closest('pre, .block'))) return;
+  dragging=true; lastX=e.clientX; lastY=e.clientY;
+  viewport.setPointerCapture(e.pointerId); viewport.classList.add('dragging');
+});
+function endDrag(){ dragging=false; viewport.classList.remove('dragging'); }
+viewport.addEventListener('pointerup',endDrag);
+viewport.addEventListener('pointercancel',endDrag);
+viewport.addEventListener('lostpointercapture',endDrag);
+viewport.addEventListener('pointermove',e=>{
+  if(!dragging)return;
+  tx+=e.clientX-lastX; ty+=e.clientY-lastY; lastX=e.clientX; lastY=e.clientY; applyTransform();
+});
+viewport.addEventListener('wheel',e=>{
+  // Let long request/response text scroll inside its own panel.
+  const text=e.target.closest('pre, .aggregation-output');
+  if(!e.ctrlKey && !e.metaKey && text && text.scrollHeight>text.clientHeight &&
+     ((e.deltaY>0 && text.scrollTop+text.clientHeight<text.scrollHeight-1) || (e.deltaY<0 && text.scrollTop>0))) return;
+  e.preventDefault();
+  if(e.ctrlKey||e.metaKey){
+    const rect=viewport.getBoundingClientRect();
+    zoomBy(e.deltaY<0?1.1:1/1.1,e.clientX-rect.left,e.clientY-rect.top);
+  } else { tx-=e.deltaX; ty-=e.deltaY; applyTransform(); }
+},{passive:false});
+viewport.addEventListener('keydown',e=>{
+  if(e.target!==viewport)return;
+  const moves={ArrowUp:[0,80],ArrowDown:[0,-80],ArrowLeft:[80,0],ArrowRight:[-80,0]};
+  if(moves[e.key]){ e.preventDefault(); tx+=moves[e.key][0]; ty+=moves[e.key][1]; applyTransform(); }
+  else if(e.key==='Home'){e.preventDefault(); resetView();}
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ closeImage(); closeVideo(); } });
+// Expanding details changes node positions even when the canvas itself has not moved.
+document.addEventListener('toggle',scheduleEdges,true);
+function clearEdges(){ const svg=document.getElementById('edges'); svg.innerHTML='<defs><marker id="edgeArrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="var(--line)"></path></marker></defs>'; }
+function pointFor(el, side){ const r=el.getBoundingClientRect(); const c=canvas.getBoundingClientRect(); const xL=(r.left-c.left)/scale, xR=(r.right-c.left)/scale, xM=(r.left+r.width/2-c.left)/scale; const yT=(r.top-c.top)/scale, yB=(r.bottom-c.top)/scale, yM=(r.top+r.height/2-c.top)/scale; if(side==='top') return {x:xM,y:yT}; if(side==='bottom') return {x:xM,y:yB}; if(side==='left') return {x:xL,y:yM}; if(side==='right') return {x:xR,y:yM}; return {x:xM,y:yM}; }
+function vPath(a,b){ const dy=Math.max(50, Math.abs(b.y-a.y)*0.45); return `M ${a.x} ${a.y} C ${a.x} ${a.y+dy}, ${b.x} ${b.y-dy}, ${b.x} ${b.y}`; }
+function hPath(a,b){ const dx=Math.max(20, Math.abs(b.x-a.x)*0.45); return `M ${a.x} ${a.y} C ${a.x+dx} ${a.y}, ${b.x-dx} ${b.y}, ${b.x} ${b.y}`; }
+function addPath(d){ const svg=document.getElementById('edges'); const p=document.createElementNS('http://www.w3.org/2000/svg','path'); p.setAttribute('class','edge-path'); p.setAttribute('d',d); p.setAttribute('marker-end','url(#edgeArrow)'); svg.appendChild(p); }
+function connectNodes(from,to){
+  if(layout==='horizontal') addPath(hPath(pointFor(from,'right'),pointFor(to,'left')));
+  else addPath(vPath(pointFor(from,'bottom'),pointFor(to,'top')));
+}
+function drawEdges(){
+  clearEdges();
+  const svg=document.getElementById('edges');
+  // Use layout dimensions, excluding SVG overflow, so repeated redraws stay stable.
+  svg.setAttribute('width', canvas.offsetWidth);
+  svg.setAttribute('height', canvas.offsetHeight);
+  svg.setAttribute('viewBox', `0 0 ${canvas.offsetWidth} ${canvas.offsetHeight}`);
+  const steps=[...document.querySelectorAll('.step')];
+  steps.forEach((step, idx)=>{
+    const title=step.querySelector('.step-title');
+    const main=step.querySelector('[data-node-main-agent], [data-node-aggregation]');
+    const action=step.querySelector('[data-node-action-block]');
+    const ranges=[...step.querySelectorAll('[data-node-range]')];
+    const single=step.querySelector('[data-node-sub-agent]:not([data-node-range])');
+    const final=step.querySelector('[data-node-final]');
+    if(title&&main) connectNodes(title,main);
+    if(title&&!main&&action) connectNodes(title,action);
+    if(main&&action) connectNodes(main,action);
+    const targets=ranges.length?ranges:(single?[single]:[]);
+    if(action) targets.forEach(t=>connectNodes(action,t));
+    if(final&&(main||title)) connectNodes(main||title,final);
+    const nextStep=steps[idx+1];
+    const group=step.closest('.canvas-conversation-turn');
+    const nextGroup=nextStep?.closest('.canvas-conversation-turn');
+    const nextTitle = nextGroup&&nextGroup!==group?nextGroup.querySelector('.question'):nextStep?.querySelector('.step-title');
+    if(group&&group.querySelector('.step')===step&&title) connectNodes(group.querySelector('.question'),title);
+    const finals = final ? [final] : (targets.length ? targets : [action || main].filter(Boolean));
+    if(nextTitle) finals.forEach(last=>connectNodes(last,nextTitle));
+  });
+}
+
+document.addEventListener('click', async (event) => {
+  const btn = event.target.closest('.image-btn, .evidence-card');
+  if (!btn) return;
+  const preview = btn.hasAttribute('data-evidence-call') ? evidencePreviews[btn.dataset.evidenceCall]?.[Number(btn.dataset.evidenceIndex)] || {} : parsePreview(btn.dataset.preview);
+  const saved = btn.hasAttribute('data-evidence-call') ? preview : inputPreviews[previewDataKey(preview)];
+  const src = saved?.image_url || btn.dataset.src || imageSrc(preview);
+  const title = btn.dataset.title || btn.textContent || 'stitched frames';
+  const matrix = btn.dataset.matrix || matrixTextForPreview(preview);
+  if(saved && !saved.image_url){ showPreviewUnavailable(title); return; }
+  if(src) {
+    showPreview(src, title, `${saved?.reconstructed?'Reconstructed preview · recorded timestamps\n':''}${matrix}`, preview);
+    return;
+  }
+  btn.disabled = true;
+  try {
+    await showGeneratedPreview(preview, title, matrix);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+render(); initVideo(); setLayout(layout,false);
+new ResizeObserver(scheduleEdges).observe(document.getElementById('content'));
+window.addEventListener('resize',()=>{
+  if(layout==='horizontal') ty+=(viewport.clientHeight-viewportHeight-(canvas.offsetHeight-canvasHeight)*scale)/2;
+  else tx+=(viewport.clientWidth-viewportWidth-(canvas.offsetWidth-canvasWidth)*scale)/2;
+  rememberDimensions();
+  applyTransform(); scheduleEdges();
+});
+</script>
+</body>
+</html>

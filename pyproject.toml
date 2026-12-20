@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=77.0.3", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "Videopus"
+version = "1.0.0"
+description = "Standalone long-video understanding agent"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = [
+  "cryptography>=46",
+  "numpy",
+  # The 3.x Azure client adds an empty api-version query to Responses requests.
+  "openai>=2.8,<3",
+  "pillow",
+  "pyyaml",
+]
+
+[project.optional-dependencies]
+eval = ["pyarrow"]
+decord = ["decord", "av"]
+torchcodec = ["torch>=2.11", "torchcodec>=0.12", "av"]
+all-video-backends = [
+  "av",
+  "decord",
+  "torch>=2.11",
+  "torchcodec>=0.12",
+]
+
+[project.scripts]
+videopus = "videopus.cli:main"
+videopus-eval = "videopus.eval.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["videopus*"]
+
+[tool.setuptools.package-data]
+videopus = [
+  "resources/*.yaml",
+  "resources/*.html",
+  "resources/*.png",
+  "resources/configs/*.yaml",
+]

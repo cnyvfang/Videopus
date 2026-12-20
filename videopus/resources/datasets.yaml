@@ -1,0 +1,27 @@
+# Dataset root resolution used by videopus-eval.
+# A benchmark-specific environment variable takes precedence over the shared root.
+datasets_root: ./datasets
+datasets_root_env: VIDEOPUS_DATASETS_ROOT
+
+benchmarks:
+  lvbench:
+    root_env: LVBENCH_ROOT
+    relative_path: LVBench
+  longvideobench:
+    root_env: LONGVIDEOBENCH_ROOT
+    relative_path: longvideobench/LongVideoBench
+  egoschema:
+    root_env: EGOSCHEMA_ROOT
+    relative_path: lmms-lab/egoschema
+  video_holmes:
+    root_env: VIDEO_HOLMES_ROOT
+    relative_path: TencentARC/Video-Holmes
+  mlvu:
+    root_env: MLVU_ROOT
+    relative_path: MLVU/MLVU_Test
+  charades_sta:
+    root_env: CHARADES_STA_ROOT
+    relative_path: lmms-lab/charades_sta
+  videomme:
+    root_env: VIDEOMME_ROOT
+    relative_path: Video-MME
