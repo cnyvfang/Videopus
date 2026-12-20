@@ -16,7 +16,7 @@
   <a href="docs/guide.md#web-workspace"><img src="https://img.shields.io/badge/Try-Web_Workspace-37848A" alt="Web Workspace"></a>
 </p>
 
-> This project uses AI to standardize and organize our experimental code into an open-source version and generate documentation. If you encounter any issues while using it, please feel free to contact us at any time. 📧 chengyufang.thu@gmail.com
+> We used AI to refactor and organize our experimental code for open-source release and generate the documentation. If you encounter any issues, feel free to contact us. 📧 chengyufang.thu@gmail.com
 
 ## 📌 Overview
 
