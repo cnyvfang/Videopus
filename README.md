@@ -83,7 +83,16 @@ To use a compatible open-source model, [connect Videopus to your vLLM server](do
 
 ### Web Workspace
 
+Videopus provides an intuitive web interface for asking questions about videos, exploring visual evidence, and following the reasoning process in real time.
+
+<p align="center">
+  <a href="docs/figures/workspace-task.png">
+    <img src="docs/figures/workspace-task.png" width="100%" alt="Videopus Web Workspace home page with a new video question, model selector, and tool controls.">
+  </a>
+</p>
+
 Install [Node.js 22.18+ with npm](https://nodejs.org/en/download), then build the [Web Workspace](docs/guide.md#web-workspace) from the repository root.
+
 
 ```bash
 npm --prefix frontend ci
@@ -91,7 +100,10 @@ npm --prefix frontend run build
 python -m videopus.web.server
 ```
 
+
 Open [the workspace](http://127.0.0.1:8765/) and select API Settings. Enter the endpoint under Connection and the shared model ID under Agents. Save the settings, upload a video, and ask a question. The workspace saves uploads and runs under `output/web/`. Reopen conversations from History.
+
+
 
 ## 🧪 Evaluation
 
