@@ -11,7 +11,7 @@
 </h2>
 
 <p align="center">
-  <a href="https://openreview.net/pdf?id=zfQ3A1YLCN"><img src="https://img.shields.io/badge/Paper-OpenReview-B31B1B" alt="Paper on OpenReview"></a>
+  <a href="https://openreview.net/pdf?id=zfQ3A1YLCN"><img src="https://img.shields.io/badge/Paper-ICLR 2027-B31B1B" alt="Paper on OpenReview"></a>
   <a href="docs/guide.md"><img src="https://img.shields.io/badge/Read-the_Guide-405FA8" alt="User guide"></a>
   <a href="docs/guide.md#web-workspace"><img src="https://img.shields.io/badge/Try-Web_Workspace-37848A" alt="Web Workspace"></a>
 </p>
