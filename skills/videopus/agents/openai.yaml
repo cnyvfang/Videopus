@@ -1,0 +1,4 @@
+interface:
+  display_name: "Videopus"
+  short_description: "Answer video questions with timestamped visual evidence"
+  default_prompt: "Use $videopus to answer my question about a local video and show the supporting timestamps."

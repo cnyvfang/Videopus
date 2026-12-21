@@ -118,6 +118,31 @@ videopus-eval --benchmark lvbench --benchmark_root /path/to/LVBench \
 
 The evaluator prints the run directory. By default, it saves per-question predictions in `results.csv` and aggregate metrics in `summary.json` under `eval/<benchmark>/videopus_<benchmark>_<timestamp>/`. Use `--output_dir` to change the parent directory. Run `videopus-eval -h` for all options or see the [evaluation guide](docs/guide.md#benchmark-evaluation) for dataset layouts, sampling, and resuming runs.
 
+## 🧩 Agent Skill
+
+The [Videopus skill](skills/videopus/SKILL.md) lets your agent search local videos and answer with timestamps. It uses the harness's shell to decode frames and its vision model to inspect them. No separate API key is required.
+
+If your agent has shell access, you can ask it to install the skill for you.
+
+> Install the `videopus` skill from https://github.com/cnyvfang/Videopus for all my projects in this harness. Check that Git and `uv` are available and verify that the harness can find the skill.
+
+To install manually, make sure you have [Node.js 22.20+](https://github.com/vercel-labs/skills#quick-start), Git and [uv](https://docs.astral.sh/uv/getting-started/installation/), then run the command for your harness. On first use, `uv` sets up Videopus in an isolated environment, so you can skip the Python installation above.
+
+| Harness | Install for all your projects |
+| --- | --- |
+| Codex | `npx skills add cnyvfang/Videopus --skill videopus -g -a codex` |
+| Claude Code | `npx skills add cnyvfang/Videopus --skill videopus -g -a claude-code` |
+| OpenCode | `npx skills add cnyvfang/Videopus --skill videopus -g -a opencode` |
+| OpenClaw | `npx skills add cnyvfang/Videopus --skill videopus -g -a openclaw` |
+
+For [other harnesses](https://github.com/vercel-labs/skills/blob/main/docs/agents.md), change the ID after `-a` (e.g. `gemini-cli` or `cursor`). Omit `-g` for a project-only install. From a local checkout, run `npx skills add ./skills/videopus -g -a codex` at the repository root.
+
+Start a new session and try this prompt, or invoke `$videopus` in Codex or `/videopus` in Claude Code.
+
+> Use Videopus to find the first throw-in in `/path/to/match.mp4`. What number is on the player's jersey, and when is it visible?
+
+For an interactive trajectory, request a [full Videopus run](#command-line) with the skill's `ask` command. This sends sampled frames, the question and any supplied subtitles to your configured model endpoint.
+
 ## 📎 Citation
 
 If you use Videopus in your research, please cite our paper.
