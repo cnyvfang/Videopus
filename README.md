@@ -11,7 +11,7 @@
 </h2>
 
 <p align="center">
-  <!-- <a href="https://openreview.net/pdf?id=zfQ3A1YLCN"><img src="https://img.shields.io/badge/Paper-ICLR 2027-B31B1B" alt="Paper on OpenReview"></a> -->
+  <a href="https://arxiv.org/pdf/2612.33620"><img src="https://img.shields.io/badge/Paper-ICLR%202027-B31B1B" alt="Paper on arXiv"></a>
   <a href="docs/guide.md"><img src="https://img.shields.io/badge/Read-the_Guide-405FA8" alt="User guide"></a>
   <a href="docs/guide.md#web-workspace"><img src="https://img.shields.io/badge/Try-Web_Workspace-37848A" alt="Web Workspace"></a>
 </p>
@@ -149,7 +149,15 @@ If you use Videopus in your research, please cite our paper.
 
 ```bibtex
 
-Waiting for generation.
+@misc{fang2026videopusparallelmultimodalevidence,
+      title={Videopus: Parallel Multimodal Evidence Seeking for Long-Horizon Video Understanding},
+      author={Chengyu Fang and Chunguang Qie and Zhihan Yin and Dongdong Yang and Chunming He and Xing Zhou and Xiu Li and Hengshuang Zhao},
+      year={2026},
+      eprint={2612.33620},
+      archivePrefix={arXiv},
+      primaryClass={cs.CV},
+      url={https://arxiv.org/abs/2612.33620},
+}
 
 ```
 
