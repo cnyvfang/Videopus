@@ -94,7 +94,7 @@ The [match example](#ask-a-question) writes to `output/matches/match_<timestamp>
 
 | File | What It Contains |
 | --- | --- |
-| `prediction.json` | The extracted answer in `prediction` and the model's final text in `raw_prediction`. |
+| `prediction.json` | The extracted answer in `prediction` and the model's final text in `raw_prediction`. `videopus_mode` is `with_subtitles` when subtitles are used and `normal` otherwise. |
 | `trajectory.html` | An interactive canvas. Expand a round to compare the sampled inputs with the images returned to the Orchestrator. |
 | `trajectory.json` | Tool actions and observations in `steps`, Orchestrator calls in `main_response_history`, and usage and timing in `token_usage` and `latency_metrics`. |
 

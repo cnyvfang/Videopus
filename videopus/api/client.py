@@ -13,11 +13,6 @@ from openai import (
     RateLimitError,
 )
 
-from .account_region import (
-    DEFAULT_BLOCKED_ACCOUNT_REGIONS,
-    BlockedAccountRegionError,
-    parse_response_with_account_region_guard as _parse_response_with_account_region_guard,
-)
 from ..config import normalize_optional_config
 from .vision import image_detail_for_provider
 
@@ -62,7 +57,6 @@ def retry_with_exponential_backoff(
                         APITimeoutError,
                         APIConnectionError,
                         InternalServerError,
-                        BlockedAccountRegionError,
                     ),
                 ) or getattr(e, "status_code", None) in {408, 409} or any(
                     marker in message
@@ -85,13 +79,6 @@ def retry_with_exponential_backoff(
                     if num_retries > effective_max_retries:
                         logger.error("Max retries reached. Exiting.")
                         raise
-
-                    if isinstance(e, BlockedAccountRegionError):
-                        logger.warning(
-                            "Retrying immediately after discarding %s.",
-                            str(e),
-                        )
-                        continue
 
                     # Increment the delay
                     delay *= exponential_base * (1 + jitter * random.random())
@@ -131,8 +118,7 @@ def _create_openai_client(
             f"{', '.join(sorted(supported_client_types))}."
         )
 
-    # The outer retry policy also handles account-region rejection. Disable
-    # SDK retries so one budget bounds all HTTP attempts, including executors.
+    # Disable SDK retries so the outer policy controls all HTTP attempts.
     client_kwargs = {"max_retries": 0}
     if api_key:
         client_kwargs["api_key"] = api_key
@@ -181,9 +167,6 @@ def call_responses_api(
     store: bool = None,
     extra_headers: dict = None,
     request_timeout: float | None = None,
-    blocked_account_regions: list[str] | tuple[str, ...] | set[str] | str | None = (
-        DEFAULT_BLOCKED_ACCOUNT_REGIONS
-    ),
     extra_body: dict | None = None,
     *,
     max_retries: int = 3,
@@ -236,14 +219,13 @@ def call_responses_api(
         request["extra_body"] = dict(extra_body)
 
     try:
-        raw_response = client.responses.with_raw_response.create(**request)
+        response = client.responses.create(**request)
     except Exception as exc:
         if client_type == "vllm" and previous_response_id and getattr(exc, "status_code", None) == 404:
             raise RuntimeError("vLLM could not find previous_response_id. Enable VLLM_ENABLE_RESPONSES_API_STORE=1 "
                                "and route this conversation to the same server process. After a server restart, "
                                "choose Fresh Context.") from exc
         raise
-    response = _parse_response_with_account_region_guard(raw_response, blocked_account_regions)
     if client_type == "vllm":
         from .vllm_responses import validate_response
         validate_response(response, store=store)
@@ -266,9 +248,6 @@ def call_chat_completions_api(
     extra_headers: dict = None,
     extra_body: dict | None = None,
     request_timeout: float | None = None,
-    blocked_account_regions: list[str] | tuple[str, ...] | set[str] | str | None = (
-        DEFAULT_BLOCKED_ACCOUNT_REGIONS
-    ),
     *,
     max_retries: int = 3,
 ) -> dict:
@@ -299,8 +278,4 @@ def call_chat_completions_api(
     if extra_body:
         request["extra_body"] = dict(extra_body)
 
-    raw_response = client.chat.completions.with_raw_response.create(**request)
-    return _parse_response_with_account_region_guard(
-        raw_response,
-        blocked_account_regions,
-    )
+    return client.chat.completions.create(**request)

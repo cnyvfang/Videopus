@@ -33,9 +33,6 @@ sub_agent_api_extra_body: null
 # Apply a regex constraint to vLLM finalization requests, for every model.
 vllm_final_answer_format_constraint_enabled: true
 
-# Case-insensitive substrings matched against x-account-id. Use [] to disable.
-api_blocked_account_regions: []
-
 # Responses API behavior
 responses_tool_strict_enabled: true
 responses_previous_response_id_enabled: true
@@ -143,6 +140,5 @@ visual_handoff_artifact_namespace: videopus
 visual_handoff_save_artifacts_enabled: false
 visual_handoff_deduplication_enabled: true
 
-# Subtitle mode follows Temp with the benchmark-native subtitle file: the
-# complete subtitle text is appended after the initial overview for the Main
-# Agent. inspect_video remains subtitle-free for the Sub Agent.
+# The main agent receives the full subtitle text after the video overview.
+# Sub-agents inspect video without subtitles.

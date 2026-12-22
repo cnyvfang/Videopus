@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import time
 
-from ..api.account_region import resolve_blocked_account_regions
 from ..api.client import api_timing_fields
 from ..content import (
     convert_to_free_form_text_representation,
@@ -76,7 +75,6 @@ class AgentRuntimeMixin(ActionRuntimeMixin, GuidanceRuntimeMixin, LifecycleRunti
         return {
             "request_timeout": self.config.get("api_request_timeout_seconds"),
             "max_retries": self.config.get("api_max_retries", 3),
-            "blocked_account_regions": resolve_blocked_account_regions(self.config),
         }
 
     def _tool_choice(self, step_id: int, tools: list[dict]) -> str | None:

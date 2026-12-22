@@ -20,7 +20,6 @@ function ImageButton({ item, onClick, className = '', onSize }: { item: Preview;
   </button>;
 }
 
-// Preserve the reference's shallow image deck and independent evidence gallery.
 function InputStack({ items, onOpen, modalOpen }: { items: Preview[]; onOpen: OpenImage; modalOpen: boolean }) {
   const [index, setIndex] = useState(0);
   const [dimensions, setDimensions] = useState('');

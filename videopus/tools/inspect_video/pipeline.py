@@ -5,7 +5,6 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-from ...api.account_region import resolve_blocked_account_regions
 from ...api.client import (
     api_timing_fields,
     call_chat_completions_api,
@@ -186,7 +185,6 @@ def _request_range(config: dict, api_mode: str, clip: ClipContent, idx: int):
         limits = {
             "request_timeout": config.get("api_request_timeout_seconds"),
             "max_retries": config.get("api_max_retries", 3),
-            "blocked_account_regions": resolve_blocked_account_regions(config),
         }
         if api_mode == "chat_completions":
             logged_input = [

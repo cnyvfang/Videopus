@@ -17,6 +17,9 @@ htmlcov/
 /models/
 output/
 /eval/
+/artifacts/overview/
+/artifacts/inspect_video/
+/artifacts/ui-proposals/
 
 # Frontend dependencies and generated builds
 node_modules/

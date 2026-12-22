@@ -95,6 +95,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     run_dir.mkdir(parents=True, exist_ok=True)
 
     subtitle_path = None if args.disable_subtitles else args.subtitle_path
+    videopus_mode = "with_subtitles" if subtitle_path else "normal"
     config = build_agent_config(args)
     config["run_dir"] = str(run_dir)
     agent = VideopusAgent(
@@ -115,9 +116,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             {
                 "prediction": payload.get("final_answer", ""),
                 "raw_prediction": payload.get("raw_final_answer", ""),
-                "videopus_mode": (
-                    "temp_native_subtitle" if subtitle_path else "normal"
-                ),
+                "videopus_mode": videopus_mode,
                 "subtitles_disabled": bool(args.disable_subtitles),
                 "subtitle_input_present": bool(subtitle_path),
             },
@@ -127,7 +126,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         encoding="utf-8",
     )
     write_trajectory_html(payload, run_dir / "trajectory.html", reader_config=config)
-    print(f"Videopus mode: {'temp_native_subtitle' if subtitle_path else 'normal'}")
+    print(f"Videopus mode: {videopus_mode}")
     print(f"Question: {args.user_query}")
     print(f"Results: {run_dir}")
     print(f"Prediction: {payload.get('final_answer', '')}")
