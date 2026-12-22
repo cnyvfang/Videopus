@@ -149,14 +149,11 @@ If you use Videopus in your research, please cite our paper.
 
 ```bibtex
 
-@misc{fang2026videopusparallelmultimodalevidence,
-      title={Videopus: Parallel Multimodal Evidence Seeking for Long-Horizon Video Understanding},
-      author={Chengyu Fang and Chunguang Qie and Zhihan Yin and Dongdong Yang and Chunming He and Xing Zhou and Xiu Li and Hengshuang Zhao},
-      year={2026},
-      eprint={2612.33620},
-      archivePrefix={arXiv},
-      primaryClass={cs.CV},
-      url={https://arxiv.org/abs/2612.33620},
+@article{fang2026videopus,
+  title={Videopus: Parallel Multimodal Evidence Seeking for Long-Horizon Video Understanding},
+  author={Fang, Chengyu and Qie, Chunguang and Yin, Zhihan and Yang, Dongdong and He, Chunming and Zhou, Xing and Li, Xiu and Zhao, Hengshuang},
+  journal={arXiv preprint arXiv:2612.33620},
+  year={2026}
 }
 
 ```
